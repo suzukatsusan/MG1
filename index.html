@@ -51,6 +51,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+    <!-- トースト通知エリア -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
     <!-- ヘッダー＆リアルタイム経営指標バー -->
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
         <div class="max-w-7xl mx-auto px-4 py-3">
@@ -59,11 +62,14 @@
                     <span class="bg-amber-500 text-slate-950 font-black px-2.5 py-0.5 rounded text-xs tracking-wider">経営道場</span>
                     <h1 class="text-base sm:text-lg font-bold tracking-tight">食品卸売業 マネジメントゲーム</h1>
                 </div>
-                <div class="flex items-center gap-3">
-                    <button onclick="openHelpModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" onclick="openHelpModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">
                         ルール・MQ会計ガイド
                     </button>
-                    <button onclick="resetGameConfirm()" class="text-xs bg-slate-800 hover:bg-red-900/60 text-slate-300 hover:text-red-200 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                    <button type="button" onclick="toggleCalculator()" class="text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5 rounded-lg border border-amber-400 transition cursor-pointer">
+                        🧮 経営電卓
+                    </button>
+                    <button type="button" onclick="openResetModal()" class="text-xs bg-slate-800 hover:bg-red-900/60 text-slate-300 hover:text-red-200 px-3 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">
                         最初からやり直す
                     </button>
                 </div>
@@ -99,11 +105,16 @@
                         0<span class="text-xs font-normal ml-0.5">万円</span>
                     </div>
                 </div>
-                <div class="col-span-2 sm:col-span-1 bg-slate-800/90 rounded-lg px-3 py-2 border border-slate-700/80">
-                    <div class="text-slate-400 text-[11px]">自己資本（純資産）</div>
-                    <div class="font-extrabold text-base sm:text-lg text-indigo-300 number-tabular">
-                        <span id="kpi-equity">4,750</span><span class="text-xs font-normal ml-0.5">万円</span>
-                        <span class="text-[11px] font-normal text-slate-400 ml-1">(<span id="kpi-equity-ratio">100</span>%)</span>
+                <div class="col-span-2 sm:col-span-1 bg-slate-800/90 rounded-lg px-3 py-2 border border-amber-500/40">
+                    <div class="text-slate-400 text-[11px] flex justify-between items-center">
+                        <span>ブランド価値</span>
+                        <span id="kpi-brand-rank" class="text-[10px] font-bold text-amber-300">無名卸</span>
+                    </div>
+                    <div class="font-extrabold text-base sm:text-lg text-amber-300 number-tabular flex items-center gap-2">
+                        <span><span id="kpi-brand">20</span><span class="text-xs font-normal ml-0.5">pt</span></span>
+                        <div class="flex-1 h-2 bg-slate-700 rounded-full overflow-hidden">
+                            <div id="kpi-brand-bar" class="bg-amber-400 h-full transition-all duration-300" style="width: 20%"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -121,25 +132,44 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-blue-800"></span>
-                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">今月の市場環境・競合動向</h2>
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">今月の季節セール・天候予報 ＆ 基準需要枠</h2>
                     </div>
-                    <span id="market-season-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
-                        通常期（需要：標準）
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span id="market-weather-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                            ☀️ 晴天安定（需要ブレ小）
+                        </span>
+                        <span id="market-season-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                            1月（新春初売りセール）
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 季節イベント＆天候リスク解説バー -->
+                <div id="season-event-box" class="mb-3 bg-indigo-50/70 border border-indigo-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="text-indigo-950">
+                        <span class="font-bold">📅 季節・天候トレンド：</span>
+                        <span id="season-event-desc">新春初売り需要で標準ルートが堅調。ただし2月の閑散期を見据えた在庫調整が必要。</span>
+                    </div>
+                    <span id="market-volatility-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 shrink-0">
+                        ルーレット変動幅: -15% 〜 +25%
                     </span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3 text-xs">
-                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                        <div class="text-slate-500">市場総需要（3社奪い合い）</div>
-                        <div class="font-bold text-slate-900 text-sm mt-0.5 number-tabular">約 <span id="market-demand">3,600</span> ケース</div>
+                <div class="grid grid-cols-3 gap-2 mb-3 text-xs">
+                    <div class="bg-amber-50/70 p-2.5 rounded-lg border border-amber-200">
+                        <div class="text-amber-900 font-bold text-[11px]">① ブランド高値枠</div>
+                        <div class="font-extrabold text-amber-950 text-sm mt-0.5 number-tabular">最大 <span id="cap-premium">250</span> c</div>
+                        <div class="text-[10px] text-amber-800">単価 <span id="price-premium-disp">1.20</span>万</div>
                     </div>
-                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                        <div class="text-slate-500">ライバルA（老舗総合卸）</div>
-                        <div class="font-bold text-slate-900 text-sm mt-0.5 number-tabular">予想価格: <span id="rival-a-price">1.00</span>万円</div>
+                    <div class="bg-blue-50/70 p-2.5 rounded-lg border border-blue-200">
+                        <div class="text-blue-900 font-bold text-[11px]">② 標準ルート枠</div>
+                        <div class="font-extrabold text-blue-950 text-sm mt-0.5 number-tabular">最大 <span id="cap-standard">1,250</span> c</div>
+                        <div class="text-[10px] text-blue-800">単価 <span id="price-standard-disp">1.00</span>万</div>
                     </div>
-                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                        <div class="text-slate-500">ライバルB（激安ディスカウント）</div>
-                        <div class="font-bold text-slate-900 text-sm mt-0.5 number-tabular">予想価格: <span id="rival-b-price">0.92</span>万円</div>
+                    <div class="bg-slate-100 p-2.5 rounded-lg border border-slate-300">
+                        <div class="text-slate-700 font-bold text-[11px]">③ 見切り処分枠</div>
+                        <div class="font-extrabold text-slate-900 text-sm mt-0.5 number-tabular">最大 <span id="cap-discount">2,200</span> c</div>
+                        <div class="text-[10px] text-slate-600">単価 <span id="price-discount-disp">0.65</span>万（鉄則処分）</div>
                     </div>
                 </div>
 
@@ -147,48 +177,60 @@
                 <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-3 flex items-start gap-3">
                     <div class="bg-amber-600 text-white font-bold text-xs px-2 py-1 rounded shrink-0 mt-0.5">道場師範</div>
                     <p id="mentor-message" class="text-xs sm:text-sm text-slate-800 leading-relaxed">
-                        期首は在庫が2,500万円（3,125ケース）と厚めにある。まずは古くなった在庫から売りさばきつつ、現金の回収サイト（当月50%・翌月50%）を意識して仕入量を調整せよ。
+                        期首は賞味期限残り1ヶ月（廃棄予備軍）が800ケースある。食品卸の鉄則は「期限1ヶ月前は赤字でも安くさばき切る」こと！廃棄（-0.80万/c全損＋ブランド大減点）を絶対に防ぎ、ブランドを育てよ！
                     </p>
                 </div>
             </section>
 
             <!-- 在庫の鮮度管理（FIFO：先入先出） -->
             <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
                         <span>📦 棚卸在庫の鮮度内訳（先入先出・賞味期限3ヶ月）</span>
                     </h2>
-                    <span class="text-xs text-slate-500">販売時は古い在庫から自動出荷</span>
+                    <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        現在鮮度スコア: <span id="inv-freshness-rate">78</span>%
+                    </span>
+                </div>
+
+                <!-- 期限残り1ヶ月 警告バナー -->
+                <div id="urgent-stock-banner" class="mb-2.5 bg-red-600 text-white rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+                        <span class="bg-white text-red-700 text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">鉄則警告</span>
+                        <span>鉄則：今月中にこの <span id="banner-urgent-qty" class="underline text-amber-200 font-black text-base number-tabular">800</span> ケースは安くても必ずさばき切る！</span>
+                    </div>
+                    <span class="text-[11px] text-red-100">未販売で全額廃棄＆ブランド-15pt〜</span>
                 </div>
 
                 <!-- 鮮度プログレスバー -->
                 <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden flex mb-3 border border-slate-200">
-                    <div id="bar-age-2" class="bg-red-500 h-full transition-all duration-300" style="width: 20%" title="今月末で期限切れ廃棄"></div>
-                    <div id="bar-age-1" class="bg-amber-400 h-full transition-all duration-300" style="width: 40%" title="来月末で期限切れ"></div>
-                    <div id="bar-age-0" class="bg-emerald-500 h-full transition-all duration-300" style="width: 40%" title="当月〜先月仕入の新鮮在庫"></div>
+                    <div id="bar-age-2" class="bg-red-600 h-full transition-all duration-300" style="width: 25.6%" title="期限残り1ヶ月（今月見切り対象）"></div>
+                    <div id="bar-age-1" class="bg-amber-400 h-full transition-all duration-300" style="width: 32.0%" title="期限残り2ヶ月（準予備軍）"></div>
+                    <div id="bar-age-0" class="bg-emerald-500 h-full transition-all duration-300" style="width: 42.4%" title="期限残り3ヶ月（新鮮在庫）"></div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2 text-xs">
-                    <div class="bg-red-50 border border-red-200 rounded-lg p-2">
-                        <div class="flex items-center gap-1.5 text-red-800 font-bold">
-                            <span class="w-2 h-2 rounded-full bg-red-500"></span>今月期限切れ(危険)
+                    <div class="bg-red-50 border-2 border-red-400 rounded-lg p-2 relative">
+                        <div class="flex items-center justify-between text-red-800 font-bold">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>期限残り1ヶ月</span>
+                            <span class="bg-red-600 text-white text-[9px] px-1.5 py-0.2 rounded font-black">見切り対象</span>
                         </div>
-                        <div class="text-sm font-extrabold text-red-900 mt-0.5 number-tabular"><span id="inv-age-2">625</span> ケース</div>
-                        <div class="text-[11px] text-red-700">売れ残ると全額廃棄ロス</div>
+                        <div class="text-sm font-extrabold text-red-900 mt-0.5 number-tabular"><span id="inv-age-2">800</span> ケース</div>
+                        <div class="text-[11px] text-red-700 font-semibold">今月未販売で全額廃棄</div>
                     </div>
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-2">
                         <div class="flex items-center gap-1.5 text-amber-800 font-bold">
-                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>経過1ヶ月(注意)
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>期限残り2ヶ月
                         </div>
-                        <div class="text-sm font-extrabold text-amber-900 mt-0.5 number-tabular"><span id="inv-age-1">1,250</span> ケース</div>
-                        <div class="text-[11px] text-amber-700">来月が最終販売期限</div>
+                        <div class="text-sm font-extrabold text-amber-900 mt-0.5 number-tabular"><span id="inv-age-1">1,000</span> ケース</div>
+                        <div class="text-[11px] text-amber-700">残ると来月の見切り対象</div>
                     </div>
                     <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2">
                         <div class="flex items-center gap-1.5 text-emerald-800 font-bold">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>新鮮在庫(0ヶ月)
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>期限残り3ヶ月
                         </div>
-                        <div class="text-sm font-extrabold text-emerald-900 mt-0.5 number-tabular"><span id="inv-age-0">1,250</span> ケース</div>
-                        <div class="text-[11px] text-emerald-700">鮮度良好・余裕あり</div>
+                        <div class="text-sm font-extrabold text-emerald-900 mt-0.5 number-tabular"><span id="inv-age-0">1,325</span> ケース</div>
+                        <div class="text-[11px] text-emerald-700">新鮮在庫（ブランド貢献）</div>
                     </div>
                 </div>
             </section>
@@ -198,7 +240,7 @@
                 <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
                     <h2 class="font-bold text-slate-900 text-base sm:text-lg">今月の経営意思決定</h2>
                     <span class="text-xs font-semibold text-blue-800 bg-blue-50 px-2.5 py-1 rounded">
-                        現在の営業力Lv.<span id="stat-sales-power">1</span> / 倉庫上限 <span id="stat-max-stock">5,000</span>c
+                        営業力Lv.<span id="stat-sales-power">1</span> / 倉庫上限 <span id="stat-max-stock">5,000</span>c
                     </span>
                 </div>
 
@@ -206,115 +248,236 @@
                     <!-- 1. 商品仕入（V） -->
                     <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
                         <div class="flex flex-wrap justify-between items-center gap-1 mb-2">
-                            <label class="font-bold text-sm text-slate-800">① 商品仕入数量（当月現金払い）</label>
+                            <label class="font-bold text-sm text-slate-800">① 新規商品仕入数量（当月現金払い・フレッシュ在庫追加）</label>
                             <span id="purchase-unit-badge" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
                                 仕入単価 V: 0.80万円/c
                             </span>
                         </div>
                         <div class="grid grid-cols-5 gap-1.5 mb-2">
-                            <button type="button" onclick="setPurchase(0)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="0">0c<br><span class="font-normal text-[10px]">仕入なし</span></button>
-                            <button type="button" onclick="setPurchase(500)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="500">500c<br><span class="font-normal text-[10px]">@0.80万</span></button>
-                            <button type="button" onclick="setPurchase(1000)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="1000">1,000c<br><span class="font-normal text-[10px]">@0.80万</span></button>
-                            <button type="button" onclick="setPurchase(1500)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="1500">1,500c<br><span class="font-normal text-[10px] text-emerald-700">@0.78万</span></button>
-                            <button type="button" onclick="setPurchase(2000)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="2000">2,000c<br><span class="font-normal text-[10px] text-emerald-700">@0.76万</span></button>
+                            <button type="button" onclick="setPurchase(0)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="0">0c<br><span class="font-normal text-[10px]">仕入なし</span></button>
+                            <button type="button" onclick="setPurchase(500)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="500">500c<br><span class="font-normal text-[10px]">@0.80万</span></button>
+                            <button type="button" onclick="setPurchase(1000)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="1000">1,000c<br><span class="font-normal text-[10px]">@0.80万</span></button>
+                            <button type="button" onclick="setPurchase(1500)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="1500">1,500c<br><span class="font-normal text-[10px] text-emerald-700">@0.78万</span></button>
+                            <button type="button" onclick="setPurchase(2000)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition cursor-pointer" data-val="2000">2,000c<br><span class="font-normal text-[10px] text-emerald-700">@0.76万</span></button>
                         </div>
                         <div class="flex justify-between text-xs text-slate-600">
                             <span>仕入支払額（現金支出）：<strong id="preview-purchase-cost" class="text-slate-900 number-tabular">800万円</strong></span>
-                            <span>仕入後在庫合計：<strong id="preview-post-stock" class="text-slate-900 number-tabular">4,125c</strong></span>
+                            <span>販売可能総在庫：<strong id="preview-post-stock" class="text-slate-900 number-tabular">4,125c</strong></span>
                         </div>
                     </div>
 
-                    <!-- 2. 販売戦略（P と Q） -->
-                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
-                        <div class="flex justify-between items-center mb-2">
-                            <label class="font-bold text-sm text-slate-800">② 販売価格 (P) と 目標出荷数 (Q)</label>
-                            <span id="preview-margin-badge" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                                1cあたり粗利 M: 0.20万円
-                            </span>
-                        </div>
-
-                        <!-- 販売単価スライダー -->
-                        <div class="mb-3">
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-slate-600">販売単価 (P)：<span class="text-slate-400">0.85万(薄利多売) 〜 1.15万(高付加価値)</span></span>
-                                <span class="font-extrabold text-sm text-blue-900 number-tabular"><span id="label-sell-price">1.00</span> 万円/ケース</span>
+                    <!-- 2. 3段階販売計画（PQのポートフォリオ設計） -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+                            <div>
+                                <label class="font-bold text-sm text-slate-800 block">② 3段階販売チャネル別 出荷計画 (Q配分)</label>
+                                <span class="text-[11px] text-slate-500">古い在庫（期限残り1ヶ月）から優先して自動出荷されます</span>
                             </div>
-                            <input type="range" id="input-sell-price" min="0.85" max="1.15" step="0.01" value="1.00" oninput="updatePreview()" class="w-full">
+                            <button type="button" onclick="autoClearOldStock()" class="text-xs bg-red-600 hover:bg-red-500 text-white font-extrabold px-3 py-1.5 rounded-lg shadow-xs transition cursor-pointer">
+                                【鉄則】期限1ヶ月前を特売で即さばく
+                            </button>
                         </div>
 
-                        <!-- 出荷目標数量スライダー -->
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-slate-600">出荷上限数量 (Q目標)：<span class="text-slate-400">※在庫以上は売れません</span></span>
-                                <span class="font-extrabold text-sm text-blue-900 number-tabular"><span id="label-sell-qty">1,300</span> ケース</span>
+                        <!-- チャネル1：ブランド高値販売 -->
+                        <div class="bg-white p-3 rounded-lg border border-amber-200">
+                            <div class="flex flex-wrap justify-between items-center gap-1 text-xs mb-1">
+                                <span class="font-bold text-amber-900 flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 bg-amber-100 text-amber-900 rounded text-[10px]">高収益</span>
+                                    ブランド高値販売（単価 <span id="ch1-price">1.20</span>万円 / 粗利M +<span id="ch1-margin">0.40</span>万）
+                                </span>
+                                <div class="text-right">
+                                    <span class="font-extrabold text-sm text-amber-900 number-tabular">
+                                        <span id="label-qty-premium">200</span> / <span id="max-qty-premium">250</span> c
+                                    </span>
+                                    <span id="range-qty-premium" class="block text-[10px] font-bold text-indigo-700 number-tabular">
+                                        ルーレット枠幅: 213 〜 313 c
+                                    </span>
+                                </div>
                             </div>
-                            <input type="range" id="input-sell-qty" min="500" max="3000" step="50" value="1300" oninput="updatePreview()" class="w-full">
+                            <input type="range" id="input-qty-premium" min="0" max="250" step="25" value="200" oninput="updatePreview()" class="w-full">
+                            <div class="text-[10px] text-slate-500 flex justify-between mt-0.5">
+                                <span>※ブランド価値が高いほど上限枠が拡大（最大2,000c超へ成長）</span>
+                                <span class="font-semibold text-amber-800 number-tabular">売上: <span id="sub-pq-premium">240</span>万円</span>
+                            </div>
                         </div>
 
-                        <div class="mt-2 pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
-                            <span class="text-slate-600">AI市場予測（競合との価格・営業力比較）：</span>
-                            <span id="preview-demand-forecast" class="font-bold text-blue-800">完売見込み（競争力：標準）</span>
+                        <!-- チャネル2：標準ルート販売 -->
+                        <div class="bg-white p-3 rounded-lg border border-blue-200">
+                            <div class="flex flex-wrap justify-between items-center gap-1 text-xs mb-1">
+                                <span class="font-bold text-blue-900 flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 bg-blue-100 text-blue-900 rounded text-[10px]">定番</span>
+                                    標準ルート販売（単価 <span id="ch2-price">1.00</span>万円 / 粗利M +<span id="ch2-margin">0.20</span>万）
+                                </span>
+                                <div class="text-right">
+                                    <span class="font-extrabold text-sm text-blue-900 number-tabular">
+                                        <span id="label-qty-standard">1,000</span> / <span id="max-qty-standard">1,250</span> c
+                                    </span>
+                                    <span id="range-qty-standard" class="block text-[10px] font-bold text-indigo-700 number-tabular">
+                                        ルーレット枠幅: 1,063 〜 1,563 c
+                                    </span>
+                                </div>
+                            </div>
+                            <input type="range" id="input-qty-standard" min="0" max="1250" step="25" value="1000" oninput="updatePreview()" class="w-full">
+                            <div class="text-[10px] text-slate-500 flex justify-between mt-0.5">
+                                <span>※安定した基礎売上・固定費を賄う主力チャネル</span>
+                                <span class="font-semibold text-blue-800 number-tabular">売上: <span id="sub-pq-standard">1,000</span>万円</span>
+                            </div>
+                        </div>
+
+                        <!-- チャネル3：見切り・特売処分 -->
+                        <div class="bg-white p-3 rounded-lg border border-red-200">
+                            <div class="flex flex-wrap justify-between items-center gap-1 text-xs mb-1">
+                                <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 bg-red-100 text-red-800 rounded text-[10px]">防衛処分</span>
+                                    見切り・特売処分（単価 <span id="ch3-price">0.65</span>万円 / 粗利M <span id="ch3-margin">-0.15</span>万）
+                                </span>
+                                <div class="text-right">
+                                    <span class="font-extrabold text-sm text-slate-900 number-tabular">
+                                        <span id="label-qty-discount">800</span> / <span id="max-qty-discount">2,200</span> c
+                                    </span>
+                                    <span id="range-qty-discount" class="block text-[10px] font-bold text-emerald-700 number-tabular">
+                                        ルーレット枠幅: 変動なし（全量消化可）
+                                    </span>
+                                </div>
+                            </div>
+                            <input type="range" id="input-qty-discount" min="0" max="2200" step="25" value="800" oninput="updatePreview()" class="w-full">
+                            <div class="text-[10px] text-slate-500 flex justify-between mt-0.5">
+                                <span>※期限残り1ヶ月在庫を赤字でもさばき廃棄(-0.80万/c)を阻止</span>
+                                <span class="font-semibold text-slate-700 number-tabular">売上: <span id="sub-pq-discount">520</span>万円</span>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center text-xs pt-1 text-slate-700">
+                            <span>合計出荷計画：<strong id="preview-total-sell-qty" class="text-blue-950 text-sm number-tabular">2,000</strong> c</span>
+                            <span>平均販売単価(P)：<strong id="preview-avg-price" class="text-blue-950 text-sm number-tabular">0.88</strong> 万円/c</span>
                         </div>
                     </div>
 
-                    <!-- 3. 戦略投資（F4）＆ 4. 財務アクション -->
+                    <!-- 3. 戦略投資（F4・複数同時選択可能）＆ 4. 財務アクション -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- 戦略投資 -->
-                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
-                            <label class="font-bold text-sm text-slate-800 block mb-2">③ 戦略投資（F4・任意）</label>
-                            <select id="input-investment" onchange="updatePreview()" class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2.5 font-medium text-slate-800 focus:outline-none focus:border-blue-800">
-                                <option value="none">今月は投資しない（0万円）</option>
-                                <option value="promo">特売プロモーション（単発50万円 / 当月販売力大幅UP）</option>
-                                <option value="sales">営業マン採用（固定費+20万/月 / 永続的に販売力UP）</option>
-                                <option value="logistics">倉庫・物流改善（固定費+15万/月 / 在庫上限+1,500c）</option>
-                            </select>
-                            <p id="investment-desc" class="text-[11px] text-slate-500 mt-1.5 leading-snug">
-                                固定費を増やさず現状維持で利益を最大化します。
+                        <!-- 戦略投資（複数選択） -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="font-bold text-sm text-slate-800">③ 戦略投資（F4・複数選択可）</label>
+                                    <span id="invest-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 number-tabular">
+                                        当月支出: 0万円
+                                    </span>
+                                </div>
+                                <div class="space-y-2 text-xs">
+                                    <label class="flex items-start gap-2 bg-white p-2 rounded-lg border border-slate-200 hover:border-blue-400 cursor-pointer transition">
+                                        <input type="checkbox" id="inv-chk-brand" onchange="updatePreview()" class="mt-0.5 rounded text-blue-800 focus:ring-blue-800">
+                                        <div class="flex-1">
+                                            <div class="font-bold text-slate-800 flex justify-between">
+                                                <span>ブランド育成・品質PR</span>
+                                                <span class="text-amber-700 number-tabular">単発 40万</span>
+                                            </div>
+                                            <div class="text-[10px] text-slate-500">ブランド+6pt＆高値販売枠拡大</div>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-2 bg-white p-2 rounded-lg border border-slate-200 hover:border-blue-400 cursor-pointer transition">
+                                        <input type="checkbox" id="inv-chk-sales" onchange="updatePreview()" class="mt-0.5 rounded text-blue-800 focus:ring-blue-800">
+                                        <div class="flex-1">
+                                            <div class="font-bold text-slate-800 flex justify-between">
+                                                <span>営業マン採用</span>
+                                                <span class="text-blue-800 number-tabular">固定費 +20万/月</span>
+                                            </div>
+                                            <div class="text-[10px] text-slate-500">永続的に全販売チャネル枠UP</div>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-2 bg-white p-2 rounded-lg border border-slate-200 hover:border-blue-400 cursor-pointer transition">
+                                        <input type="checkbox" id="inv-chk-logistics" onchange="updatePreview()" class="mt-0.5 rounded text-blue-800 focus:ring-blue-800">
+                                        <div class="flex-1">
+                                            <div class="font-bold text-slate-800 flex justify-between">
+                                                <span>コールドチェーン改善</span>
+                                                <span class="text-emerald-700 number-tabular">固定費 +15万/月</span>
+                                            </div>
+                                            <div class="text-[10px] text-slate-500">保管上限+1,500c＆ブランド+3pt</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <p id="investment-desc" class="text-[11px] text-slate-500 mt-2 leading-snug">
+                                複数同時投資も可能です。手許資金と固定費のバランスを見て選択してください。
                             </p>
                         </div>
 
-                        <!-- 財務アクション -->
-                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
-                            <label class="font-bold text-sm text-slate-800 block mb-2">④ 財務・資金繰り（短期借入）</label>
-                            <select id="input-finance" onchange="updatePreview()" class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2.5 font-medium text-slate-800 focus:outline-none focus:border-blue-800">
-                                <option value="0">借入・返済なし（現在借入: 0万円）</option>
-                                <option value="500">短期借入 +500万円（月利0.5%）</option>
-                                <option value="1000">短期借入 +1,000万円（月利0.5%）</option>
-                                <option value="-500" id="opt-repay-500" disabled>借入返済 -500万円</option>
-                            </select>
-                            <p class="text-[11px] text-slate-500 mt-1.5 leading-snug">
-                                現金が0万円を下回ると<strong>黒字でも即倒産</strong>となります。
-                            </p>
+                        <!-- 財務アクション＆手許資金繰りモニター -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex flex-col justify-between space-y-3">
+                            <div>
+                                <label class="font-bold text-sm text-slate-800 block mb-2">④ 財務・資金繰り（短期借入）</label>
+                                <select id="input-finance" onchange="updatePreview()" class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2.5 font-medium text-slate-800 focus:outline-none focus:border-blue-800">
+                                    <option value="0">借入・返済なし（現在借入: 0万円）</option>
+                                    <option value="500">短期借入 +500万円（月利0.5%）</option>
+                                    <option value="1000">短期借入 +1,000万円（月利0.5%）</option>
+                                    <option value="-500" id="opt-repay-500" disabled>借入返済 -500万円</option>
+                                </select>
+                                <p class="text-[11px] text-slate-500 mt-1.5 leading-snug">
+                                    現金が0万円を下回ると<strong>黒字でも即倒産</strong>となります。
+                                </p>
+                            </div>
+
+                            <!-- 手許資金繰りリアルタイム内訳ボックス -->
+                            <div class="bg-white rounded-lg p-2.5 border border-slate-300 text-[11px] space-y-1">
+                                <div class="font-bold text-slate-800 border-b border-slate-200 pb-1 flex justify-between">
+                                    <span>💰 手許資金繰りモニター</span>
+                                    <span id="cf-safety-badge" class="text-emerald-700 font-extrabold">安全圏</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span>現在手許現金＋売掛回収:</span>
+                                    <span id="cf-available-base" class="font-bold text-slate-800 number-tabular">2,250万円</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span>当月売上現金入金(50%)＋借入:</span>
+                                    <span id="cf-inflow-sales" class="font-bold text-emerald-700 number-tabular">+880万円</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span>仕入・投資・固定費・返済支出:</span>
+                                    <span id="cf-outflow-total" class="font-bold text-red-600 number-tabular">-1,030万円</span>
+                                </div>
+                                <div class="flex justify-between pt-1 border-t border-slate-200 font-extrabold text-xs">
+                                    <span class="text-slate-800">月末予想手許資金:</span>
+                                    <span id="cf-monitor-end" class="text-blue-900 number-tabular">2,100万円</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- 実行前リアルタイム試算ボックス -->
                     <div class="bg-blue-950 text-white rounded-xl p-4 shadow-inner">
                         <div class="text-xs text-blue-200 font-bold mb-2 flex justify-between items-center">
-                            <span>📊 今月の予想着地シミュレーション（目標通り売れた場合）</span>
+                            <span>📊 今月の予想着地シミュレーション</span>
                             <span id="sim-cash-warning" class="hidden bg-red-500 text-white px-2 py-0.5 rounded text-[11px] animate-bounce">
                                 ⚠️ 現金不足（倒産）の危険あり！
                             </span>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 text-center border-t border-blue-800/80 pt-2.5">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center border-t border-blue-800/80 pt-2.5">
                             <div>
-                                <div class="text-[11px] text-blue-300">予想限界利益 (MQ)</div>
-                                <div id="sim-mq" class="text-sm sm:text-base font-extrabold text-emerald-400 number-tabular">+260万円</div>
+                                <div class="text-[10px] text-blue-300">予想限界利益(MQ)</div>
+                                <div id="sim-mq" class="text-xs sm:text-sm font-extrabold text-emerald-400 number-tabular">+270万円</div>
                             </div>
                             <div>
-                                <div class="text-[11px] text-blue-300">予想経常利益 (G)</div>
-                                <div id="sim-profit" class="text-sm sm:text-base font-extrabold text-white number-tabular">+30万円</div>
+                                <div class="text-[10px] text-blue-300">予想廃棄ロス(@0.8万)</div>
+                                <div id="sim-waste-loss" class="text-xs sm:text-sm font-extrabold text-emerald-400 number-tabular">0万円 (0c)</div>
                             </div>
                             <div>
-                                <div class="text-[11px] text-blue-300">月末予想手許現金</div>
-                                <div id="sim-end-cash" class="text-sm sm:text-base font-extrabold text-amber-300 number-tabular">1,870万円</div>
+                                <div class="text-[10px] text-blue-300">予想経常利益(G)</div>
+                                <div id="sim-profit" class="text-xs sm:text-sm font-extrabold text-white number-tabular">+40万円</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-blue-300">ブランド予想変動</div>
+                                <div id="sim-brand-delta" class="text-xs sm:text-sm font-extrabold text-amber-300 number-tabular">+4 pt</div>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <div class="text-[10px] text-blue-300">月末予想現金</div>
+                                <div id="sim-end-cash" class="text-xs sm:text-sm font-extrabold text-sky-300 number-tabular">1,915万円</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- ターン実行ボタン -->
-                    <button id="btn-execute-turn" onclick="executeTurn()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-base rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-                        <span>この意思決定で <span id="btn-month-label">1</span>ヶ月目の営業を実行する</span>
+                    <button type="button" id="btn-execute-turn" onclick="startTurnWithRoulette()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-base rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🎲 市場ルーレットを回して <span id="btn-month-label">1</span>ヶ月目を実行する</span>
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                     </button>
                 </div>
@@ -375,8 +538,8 @@
                         <strong id="mq-m-ratio" class="text-slate-800 text-sm number-tabular">0.0%</strong>
                     </div>
                     <div>
-                        <span class="text-slate-500 block text-[11px]">損益分岐点比率 (F/MQ)</span>
-                        <strong id="mq-f-ratio" class="text-slate-800 text-sm number-tabular">-</strong>
+                        <span class="text-slate-500 block text-[11px]">自己資本（純資産）</span>
+                        <strong id="mq-equity" class="text-indigo-800 text-sm number-tabular">4,750万円</strong>
                     </div>
                     <div>
                         <span class="text-slate-500 block text-[11px]">廃棄特別損失累計</span>
@@ -388,13 +551,13 @@
             <!-- タブ切り替え：月次推移グラフ / 貸借対照表(B/S)・履歴 -->
             <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 flex-1 flex flex-col">
                 <div class="flex border-b border-slate-200 mb-3 text-xs sm:text-sm">
-                    <button id="tab-btn-chart" onclick="switchTab('chart')" class="pb-2.5 px-3 tab-active transition cursor-pointer">
-                        📈 現金・利益推移
+                    <button type="button" id="tab-btn-chart" onclick="switchTab('chart')" class="pb-2.5 px-3 tab-active transition cursor-pointer">
+                        📈 現金・利益・ブランド推移
                     </button>
-                    <button id="tab-btn-bs" onclick="switchTab('bs')" class="pb-2.5 px-3 text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                    <button type="button" id="tab-btn-bs" onclick="switchTab('bs')" class="pb-2.5 px-3 text-slate-500 hover:text-slate-800 transition cursor-pointer">
                         ⚖️ 貸借対照表 (B/S)
                     </button>
-                    <button id="tab-btn-log" onclick="switchTab('log')" class="pb-2.5 px-3 text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                    <button type="button" id="tab-btn-log" onclick="switchTab('log')" class="pb-2.5 px-3 text-slate-500 hover:text-slate-800 transition cursor-pointer">
                         📝 月次履歴
                     </button>
                 </div>
@@ -467,26 +630,71 @@
         </div>
     </main>
 
+    <!-- 市場ルーレット演出モーダル（実行直後に回転） -->
+    <div id="roulette-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-amber-400 overflow-hidden text-center">
+            <div class="bg-slate-900 text-white px-5 py-3">
+                <div class="text-[11px] text-amber-400 font-bold tracking-wider">MARKET & WEATHER ROULETTE</div>
+                <h3 class="font-extrabold text-base"><span id="roulette-month-label">1</span>ヶ月目 市場需要ルーレット</h3>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600">天候・セール反響・競合の動きにより、今月の実際の販売上限枠が変動します！</p>
+
+                <!-- ルーレット表示スロット -->
+                <div id="roulette-slot-box" class="bg-slate-100 border-2 border-slate-300 rounded-xl p-5 transition-all duration-150">
+                    <div id="roulette-icon" class="text-4xl mb-2">🎲</div>
+                    <div id="roulette-title" class="text-lg font-black text-slate-900">抽選中...</div>
+                    <div id="roulette-effect" class="text-xs font-bold text-blue-800 mt-1">販売上限枠の変動を判定しています</div>
+                </div>
+
+                <div id="roulette-sub-note" class="text-[11px] text-slate-500 h-4">
+                    運命の市場結果確定までお待ちください...
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 月次決算結果モーダル（毎ターン終了時に表示） -->
     <div id="turn-result-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex justify-between items-center">
                 <h3 class="font-bold text-base"><span id="modal-turn-month">1</span>ヶ月目 営業結果レポート</h3>
                 <span id="modal-turn-badge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950">黒字達成</span>
             </div>
             <div class="p-5 space-y-4 text-sm">
-                <!-- 販売結果 -->
+                <!-- ルーレット結果バナー -->
+                <div id="res-roulette-banner" class="bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+                    <span class="font-bold text-indigo-950">🎲 市場ルーレット結果：<span id="res-roulette-name">標準推移</span></span>
+                    <span id="res-roulette-mult" class="font-extrabold px-2 py-0.5 rounded bg-indigo-200 text-indigo-950">需要枠 100%</span>
+                </div>
+
+                <!-- 3チャネル販売内訳 -->
                 <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-xs">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">市場販売結果（目標 <span id="res-target-q">0</span>c に対し）</span>
-                        <span class="font-extrabold text-slate-900 text-sm number-tabular">販売 <span id="res-actual-q">0</span> ケース（単価 <span id="res-price">1.00</span>万）</span>
+                    <div class="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-1">📊 チャネル別販売実績（合計 <span id="res-actual-q">0</span> ケース）</div>
+                    <div class="flex justify-between text-amber-900">
+                        <span>① ブランド高値販売（@<span id="res-p-prem">1.20</span>万）</span>
+                        <span class="font-bold number-tabular"><span id="res-q-prem">0</span>c（売上 <span id="res-pq-prem">0</span>万）</span>
+                    </div>
+                    <div class="flex justify-between text-blue-900">
+                        <span>② 標準ルート販売（@<span id="res-p-std">1.00</span>万）</span>
+                        <span class="font-bold number-tabular"><span id="res-q-std">0</span>c（売上 <span id="res-pq-std">0</span>万）</span>
+                    </div>
+                    <div class="flex justify-between text-slate-700">
+                        <span>③ 見切り・特売処分（@<span id="res-p-disc">0.65</span>万）</span>
+                        <span class="font-bold number-tabular"><span id="res-q-disc">0</span>c（売上 <span id="res-pq-disc">0</span>万）</span>
+                    </div>
+
+                    <div id="res-defense-row" class="flex justify-between text-[11px] bg-amber-100/70 text-amber-950 px-2 py-1 rounded">
+                        <span>🛡️ 見切り防衛コスト（粗利削り）: <strong id="res-defense-cost" class="number-tabular">-0万円</strong></span>
+                        <span>廃棄ロス回避額: <strong id="res-waste-avoided" class="text-emerald-800 number-tabular">+0万円</strong></span>
+                    </div>
+
+                    <div class="flex justify-between pt-2 border-t border-slate-200">
+                        <span class="text-slate-600">売上高合計 (PQ) / 限界利益 (MQ)</span>
+                        <span class="font-bold text-blue-950 number-tabular"><span id="res-pq">0</span>万円 / <span id="res-mq" class="text-emerald-700">+0</span>万円</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-500">売上高 (PQ) / 限界利益 (MQ)</span>
-                        <span class="font-bold text-blue-900 number-tabular"><span id="res-pq">0</span>万円 / <span id="res-mq" class="text-emerald-700">+0</span>万円</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">当月固定費・金利 (F)</span>
+                        <span class="text-slate-600">当月固定費・投資・金利 (F)</span>
                         <span class="font-bold text-slate-700 number-tabular">-<span id="res-f">230</span>万円</span>
                     </div>
                     <div id="res-waste-row" class="flex justify-between text-red-600 font-bold hidden">
@@ -497,6 +705,15 @@
                         <span>当月経常利益 (G)</span>
                         <span id="res-profit" class="number-tabular">+0万円</span>
                     </div>
+                </div>
+
+                <!-- ブランド価値＆鮮度評価 -->
+                <div class="bg-amber-50/90 rounded-xl p-3.5 border border-amber-200 space-y-1 text-xs">
+                    <div class="flex justify-between items-center font-bold text-amber-950">
+                        <span>🏆 ブランド価値＆フレッシュローテーション評価</span>
+                        <span id="res-brand-change" class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 number-tabular">+4 pt → 24 pt</span>
+                    </div>
+                    <p id="res-feedback" class="text-slate-800 leading-relaxed pt-1">解説テキスト</p>
                 </div>
 
                 <!-- キャッシュフローの動き -->
@@ -516,13 +733,7 @@
                     </div>
                 </div>
 
-                <!-- 師範からのワンポイント講評 -->
-                <div class="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3 text-slate-800">
-                    <strong class="text-amber-800 block mb-0.5">【師範の目】</strong>
-                    <span id="res-feedback">解説テキスト</span>
-                </div>
-
-                <button onclick="closeTurnModal()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl transition cursor-pointer">
+                <button type="button" onclick="closeTurnModal()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl transition cursor-pointer">
                     次の月へ進む
                 </button>
             </div>
@@ -538,7 +749,7 @@
             </div>
 
             <div class="p-6 space-y-4">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center">
                     <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
                         <div class="text-[11px] text-slate-500">最終自己資本</div>
                         <div id="final-equity" class="text-base font-black text-blue-900 number-tabular">5,200万円</div>
@@ -548,12 +759,20 @@
                         <div id="final-profit" class="text-base font-black text-emerald-700 number-tabular">+450万円</div>
                     </div>
                     <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                        <div class="text-[11px] text-slate-500">期末手許現金</div>
-                        <div id="final-cash" class="text-base font-black text-slate-800 number-tabular">1,500万円</div>
+                        <div class="text-[11px] text-slate-500">到達ブランド価値</div>
+                        <div id="final-brand" class="text-base font-black text-amber-600 number-tabular">85 pt</div>
                     </div>
                     <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                        <div class="text-[11px] text-slate-500">年間廃棄ロス</div>
-                        <div id="final-waste" class="text-base font-black text-red-600 number-tabular">0万円</div>
+                        <div class="text-[11px] text-slate-500">12ヶ月総廃棄数</div>
+                        <div id="final-waste" class="text-base font-black text-red-600 number-tabular">0ケース (0万円)</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">見切り処分活用回数</div>
+                        <div id="final-discount-count" class="text-base font-black text-slate-800 number-tabular">0ヶ月</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">年間平均販売単価(P)</div>
+                        <div id="final-avg-p" class="text-base font-black text-indigo-800 number-tabular">1.05万円</div>
                     </div>
                 </div>
 
@@ -562,9 +781,21 @@
                     <p id="final-review">総括コメント</p>
                 </div>
 
-                <button onclick="resetGame()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl shadow-md transition cursor-pointer">
+                <button type="button" onclick="resetGame()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl shadow-md transition cursor-pointer">
                     新しい期（第1ヶ月目）に再挑戦する
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- リセット確認カスタムモーダル -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+            <h3 class="font-bold text-base text-slate-900">最初からやり直しますか？</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">現在の期の進行状況・決算データはリセットされ、第1ヶ月目（手許現金1,000万円・在庫2,500万円）から再スタートします。</p>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs cursor-pointer">キャンセル</button>
+                <button type="button" onclick="confirmResetGame()" class="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-xs cursor-pointer">リセットする</button>
             </div>
         </div>
     </div>
@@ -573,24 +804,75 @@
     <div id="help-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3">
-                <h3 class="font-bold text-lg text-slate-900">経営道場（食品卸売編）ルール解説</h3>
-                <button onclick="closeHelpModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+                <h3 class="font-bold text-lg text-slate-900">経営道場（食品卸売・ブランド構築編）ガイド</h3>
+                <button type="button" onclick="closeHelpModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
             </div>
             <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
                 <div>
-                    <h4 class="font-bold text-blue-900">1. MQ会計の基本公式</h4>
-                    <p>利益 <strong>G ＝ MQ（限界利益）－ F（固定費）</strong> で決まります。限界利益 MQ は「1個あたりの粗利 M（販売単価P － 仕入単価V）× 販売数量 Q」です。値下げしすぎると Q が増えても MQ が減るため注意が必要です。</p>
+                    <h4 class="font-bold text-blue-900">1. 賞味期限1ヶ月前見切りの鉄則（3段階チャネル）</h4>
+                    <p>在庫を<strong>①ブランド高値（1.18〜1.30万）②標準ルート（1.00〜1.08万）③見切り処分（0.65万）</strong>の3つに振り分けます。見切り処分は1cあたり -0.15万円の赤字処分ですが、期限切れ廃棄（-0.80万円全損＋ブランド-15pt〜大減点）を防ぐための「キャッシュ回収・損切り」の鉄則です。</p>
                 </div>
                 <div>
-                    <h4 class="font-bold text-blue-900">2. 食品卸売特有の「資金サイト」と黒字倒産</h4>
-                    <p>売上の<strong>50%は当月現金入金、残り50%は翌月入金（売掛金）</strong>になります。一方、仕入や固定費は当月現金払いです。利益が出ていても在庫を買いすぎると現金が尽き、手許現金が0万円を下回った時点で<strong>黒字倒産（ゲームオーバー）</strong>となります。</p>
+                    <h4 class="font-bold text-blue-900">2. フレッシュローテーションとブランド価値（0〜100pt）</h4>
+                    <p>期限残り1ヶ月在庫を完全にさばき切り、さらに翌月の期限残り1ヶ月在庫もゼロ（完全フレッシュ達成）にすると取引先からの信頼でブランド価値が<strong>+8pt</strong>大きく上昇します。ブランドが育つと<strong>高値販売枠が大きく拡大</strong>し、終盤に高単価で大きく稼げるようになります。</p>
                 </div>
                 <div>
-                    <h4 class="font-bold text-blue-900">3. 先入先出（FIFO）と賞味期限廃棄ロス</h4>
-                    <p>在庫は古いものから優先して出荷されます。仕入れてから<strong>3ヶ月経過しても売れ残った在庫は賞味期限切れとなり、全額が特別損失として廃棄</strong>されます。</p>
+                    <h4 class="font-bold text-blue-900">3. 資金サイトと黒字倒産</h4>
+                    <p>売上の<strong>50%は当月現金入金、残り50%は翌月入金（売掛金）</strong>です。仕入・固定費は当月現金払いのため、手許現金が0万円を下回ると黒字でも即倒産となります。</p>
                 </div>
             </div>
-            <button onclick="closeHelpModal()" class="w-full py-2.5 bg-slate-800 text-white font-bold rounded-xl text-sm">閉じる</button>
+            <button type="button" onclick="closeHelpModal()" class="w-full py-2.5 bg-slate-800 text-white font-bold rounded-xl text-sm cursor-pointer">閉じる</button>
+        </div>
+    </div>
+
+    <!-- フローティング経営電卓起動ボタン（右下固定） -->
+    <button type="button" id="floating-calc-trigger" onclick="toggleCalculator()" class="fixed bottom-5 right-5 z-40 bg-slate-900 hover:bg-blue-900 text-white font-bold text-xs px-4 py-3 rounded-full shadow-xl border-2 border-amber-400 flex items-center gap-2 transition cursor-pointer">
+        <span class="text-base">🧮</span>
+        <span>経営電卓</span>
+    </button>
+
+    <!-- フローティング電卓本体（ドラッグ移動可能） -->
+    <div id="floating-calculator" class="fixed bottom-20 right-5 z-50 w-64 bg-slate-900 text-white rounded-2xl shadow-2xl border-2 border-slate-700 hidden overflow-hidden select-none">
+        <!-- ドラッグハンドル（ヘッダー） -->
+        <div id="calc-drag-header" class="bg-slate-800 px-3.5 py-2 flex items-center justify-between cursor-move border-b border-slate-700">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-amber-400">
+                <span>🧮 経営道場 電卓</span>
+                <span class="text-[10px] text-slate-400 font-normal">(移動可)</span>
+            </div>
+            <button type="button" onclick="toggleCalculator()" class="text-slate-400 hover:text-white font-bold text-sm px-1 cursor-pointer">✕</button>
+        </div>
+
+        <!-- 液晶ディスプレイ -->
+        <div class="p-3 bg-slate-950 text-right border-b border-slate-800">
+            <div id="calc-formula" class="text-[11px] text-slate-400 h-4 overflow-hidden number-tabular"></div>
+            <div id="calc-display" class="text-2xl font-black text-emerald-400 tracking-tight overflow-x-auto number-tabular">0</div>
+        </div>
+
+        <!-- キーパッド -->
+        <div class="p-2.5 grid grid-cols-4 gap-1.5 text-sm font-bold">
+            <button type="button" onclick="calcClear()" class="bg-red-900/80 hover:bg-red-800 text-red-100 py-2.5 rounded-lg transition cursor-pointer">C</button>
+            <button type="button" onclick="calcBackspace()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-lg transition cursor-pointer">⌫</button>
+            <button type="button" onclick="calcPercent()" class="bg-slate-700 hover:bg-slate-600 text-amber-300 py-2.5 rounded-lg transition cursor-pointer">%</button>
+            <button type="button" onclick="calcOperator('/')" class="bg-blue-800 hover:bg-blue-700 text-white py-2.5 rounded-lg transition cursor-pointer">÷</button>
+
+            <button type="button" onclick="calcDigit('7')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">7</button>
+            <button type="button" onclick="calcDigit('8')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">8</button>
+            <button type="button" onclick="calcDigit('9')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">9</button>
+            <button type="button" onclick="calcOperator('*')" class="bg-blue-800 hover:bg-blue-700 text-white py-2.5 rounded-lg transition cursor-pointer">×</button>
+
+            <button type="button" onclick="calcDigit('4')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">4</button>
+            <button type="button" onclick="calcDigit('5')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">5</button>
+            <button type="button" onclick="calcDigit('6')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">6</button>
+            <button type="button" onclick="calcOperator('-')" class="bg-blue-800 hover:bg-blue-700 text-white py-2.5 rounded-lg transition cursor-pointer">−</button>
+
+            <button type="button" onclick="calcDigit('1')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">1</button>
+            <button type="button" onclick="calcDigit('2')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">2</button>
+            <button type="button" onclick="calcDigit('3')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">3</button>
+            <button type="button" onclick="calcOperator('+')" class="bg-blue-800 hover:bg-blue-700 text-white py-2.5 rounded-lg transition cursor-pointer">＋</button>
+
+            <button type="button" onclick="calcDigit('0')" class="col-span-2 bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">0</button>
+            <button type="button" onclick="calcDigit('.')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg transition cursor-pointer">.</button>
+            <button type="button" onclick="calcEquals()" class="bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-lg transition cursor-pointer">＝</button>
         </div>
     </div>
 
@@ -601,46 +883,197 @@
         let state = {};
         let selectedPurchaseQty = 1000;
         let financeChart = null;
+        let pendingBankrupt = false;
+        let pendingPeriodEnd = false;
+        let isRouletteSpinning = false;
 
-        // 季節変動と競合データ（1〜12ヶ月）
+        // 季節性（セール等）・天候傾向・ルーレット変動幅（1〜12ヶ月）
         const monthlyMarketConfig = [
-            { month: 1, label: "1月（新春・通常期）", demand: 3600, rivalA: 1.00, rivalB: 0.92 },
-            { month: 2, label: "2月（閑散期・寒波）", demand: 3100, rivalA: 0.98, rivalB: 0.89 },
-            { month: 3, label: "3月（年度末需要）", demand: 4000, rivalA: 1.02, rivalB: 0.93 },
-            { month: 4, label: "4月（新生活シーズン）", demand: 3700, rivalA: 1.00, rivalB: 0.92 },
-            { month: 5, label: "5月（連休行楽需要）", demand: 3900, rivalA: 1.01, rivalB: 0.93 },
-            { month: 6, label: "6月（梅雨・やや停滞）", demand: 3300, rivalA: 0.98, rivalB: 0.90 },
-            { month: 7, label: "7月（夏場・飲料食品増）", demand: 4200, rivalA: 1.03, rivalB: 0.94 },
-            { month: 8, label: "8月（お盆・最盛期）", demand: 4400, rivalA: 1.04, rivalB: 0.95 },
-            { month: 9, label: "9月（残暑・端境期）", demand: 3400, rivalA: 0.99, rivalB: 0.90 },
-            { month: 10, label: "10月（秋の食欲シーズン）", demand: 3800, rivalA: 1.00, rivalB: 0.92 },
-            { month: 11, label: "11月（鍋物・年末準備）", demand: 4100, rivalA: 1.02, rivalB: 0.93 },
-            { month: 12, label: "12月（歳末最大商戦）", demand: 4800, rivalA: 1.05, rivalB: 0.96 }
+            {
+                month: 1,
+                label: "1月（新春初売りセール）",
+                weather: "☀️ 晴天安定",
+                volatility: "変動幅: -15% 〜 +25%",
+                desc: "初売り特需で標準ルートが堅調。ただし翌2月の閑散期を見据えた在庫管理が重要。",
+                seasonFactor: 1.05,
+                roulettePool: [
+                    { icon: "🎉", title: "初売り大盛況！", effectText: "高値・標準枠 +25% 激増！", multPrem: 1.25, multStd: 1.25, badgeColor: "bg-emerald-100 text-emerald-900", weight: 25 },
+                    { icon: "☀️", title: "穏やかな新春需要", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 50 },
+                    { icon: "❄️", title: "月末の寒波・買い控え", effectText: "高値・標準枠 -15% 減少", multPrem: 0.85, multStd: 0.85, badgeColor: "bg-amber-100 text-amber-900", weight: 25 }
+                ]
+            },
+            {
+                month: 2,
+                label: "2月（冬枯れ閑散期）",
+                weather: "🌨️ 寒波・雪予報",
+                volatility: "変動幅: -30% 〜 +15%",
+                desc: "年間で最も客足が鈍る閑散期。強気な大量仕入や固定費増（投資）は資金圧迫リスク大！",
+                seasonFactor: 0.82,
+                roulettePool: [
+                    { icon: "🍲", title: "寒波で鍋物食材が特需！", effectText: "標準枠 +15% 増加", multPrem: 1.10, multStd: 1.15, badgeColor: "bg-emerald-100 text-emerald-900", weight: 20 },
+                    { icon: "☁️", title: "閑散期らしい静かな動き", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 40 },
+                    { icon: " blizzard", title: "大雪による物流停滞・客足激減", effectText: "高値・標準枠 -30% 激減！", multPrem: 0.70, multStd: 0.70, badgeColor: "bg-red-100 text-red-900", weight: 40 }
+                ]
+            },
+            {
+                month: 3,
+                label: "3月（決算・新生活セール）",
+                weather: "🌸 晴れ時々春雨",
+                volatility: "変動幅: -20% 〜 +30%",
+                desc: "年度末のまとめ買い需要期。高値ブランド枠も伸びやすい好機。",
+                seasonFactor: 1.12,
+                roulettePool: [
+                    { icon: "🌸", title: "新生活まとめ買い爆発！", effectText: "高値・標準枠 +30% 激増！", multPrem: 1.30, multStd: 1.30, badgeColor: "bg-emerald-100 text-emerald-900", weight: 30 },
+                    { icon: "🌤️", title: "春先の堅調な推移", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 45 },
+                    { icon: "☔", title: "花冷えの長雨で客足鈍化", effectText: "高値・標準枠 -20% 減少", multPrem: 0.80, multStd: 0.80, badgeColor: "bg-amber-100 text-amber-900", weight: 25 }
+                ]
+            },
+            {
+                month: 4,
+                label: "4月（春の行楽・歓迎会）",
+                weather: "☀️ 晴天・陽気",
+                volatility: "変動幅: -15% 〜 +25%",
+                desc: "春の行楽弁当・外食向け需要が活発。鮮度管理が評価されやすい時期。",
+                seasonFactor: 1.04,
+                roulettePool: [
+                    { icon: "🍱", title: "お花見・行楽特需発生！", effectText: "高値枠 +30% / 標準枠 +20%", multPrem: 1.30, multStd: 1.20, badgeColor: "bg-emerald-100 text-emerald-900", weight: 30 },
+                    { icon: "☀️", title: "春陽気で順調推移", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 50 },
+                    { icon: "📉", title: "競合卸の春期安売り攻勢", effectText: "高値・標準枠 -15% 減少", multPrem: 0.85, multStd: 0.85, badgeColor: "bg-amber-100 text-amber-900", weight: 20 }
+                ]
+            },
+            {
+                month: 5,
+                label: "5月（GW大型連休セール）",
+                weather: "☀️ 快晴・行楽日和",
+                volatility: "変動幅: -20% 〜 +35%",
+                desc: "GW特需で大きく売れるチャンスがある一方、連休明けの反動減リスクも潜む。",
+                seasonFactor: 1.10,
+                roulettePool: [
+                    { icon: "🎏", title: "GW行楽・BBQ特需大爆発！", effectText: "高値・標準枠 +35% 激増！", multPrem: 1.35, multStd: 1.35, badgeColor: "bg-emerald-100 text-emerald-900", weight: 35 },
+                    { icon: "🌤️", title: "連休特需と反動が相殺", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 40 },
+                    { icon: "📉", title: "連休明けの極端な買い控え", effectText: "高値・標準枠 -20% 減少", multPrem: 0.80, multStd: 0.80, badgeColor: "bg-amber-100 text-amber-900", weight: 25 }
+                ]
+            },
+            {
+                month: 6,
+                label: "6月（梅雨入り・中元準備）",
+                weather: "☔ 梅雨・長雨警戒",
+                volatility: "変動幅: -30% 〜 +15%",
+                desc: "長雨による来店減＆高温多湿で食品の鮮度劣化リスクが高まる難所。在庫を抱えすぎるな！",
+                seasonFactor: 0.88,
+                roulettePool: [
+                    { icon: "🎁", title: "早期お中元ギフト予約好調", effectText: "高値枠 +20% / 標準枠 +10%", multPrem: 1.20, multStd: 1.10, badgeColor: "bg-emerald-100 text-emerald-900", weight: 20 },
+                    { icon: "🌦️", title: "梅雨の合間の通常営業", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 35 },
+                    { icon: "☔", title: "記録的長雨でスーパー客足激減", effectText: "高値・標準枠 -30% 激減！", multPrem: 0.70, multStd: 0.70, badgeColor: "bg-red-100 text-red-900", weight: 45 }
+                ]
+            },
+            {
+                month: 7,
+                label: "7月（夏祭り・お中元セール）",
+                weather: "🔥 猛暑・真夏日予報",
+                volatility: "変動幅: -20% 〜 +35%",
+                desc: "猛暑になれば飲料・冷菓・夏ギフトが激増！ただし冷夏・長雨なら一気に売れ残る。",
+                seasonFactor: 1.15,
+                roulettePool: [
+                    { icon: "🔥", title: "記録的猛暑で夏物特需爆発！", effectText: "高値・標準枠 +35% 激増！", multPrem: 1.35, multStd: 1.35, badgeColor: "bg-emerald-100 text-emerald-900", weight: 40 },
+                    { icon: "☀️", title: "平年並みの夏商戦", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 35 },
+                    { icon: "🌧️", title: "梅雨明け遅れ・冷夏で失速", effectText: "高値・標準枠 -20% 減少", multPrem: 0.80, multStd: 0.80, badgeColor: "bg-amber-100 text-amber-900", weight: 25 }
+                ]
+            },
+            {
+                month: 8,
+                label: "8月（お盆帰省・夏休み最盛期）",
+                weather: "🌀 猛暑＆台風接近リスク",
+                volatility: "変動幅: -30% 〜 +40%",
+                desc: "年間屈指の大商戦だが、お盆直撃の大型台風が来ると物流ストップ＆需要激減のハイリスク月。",
+                seasonFactor: 1.22,
+                roulettePool: [
+                    { icon: "🎆", title: "お盆帰省・夏祭り大爆発！", effectText: "高値・標準枠 +40% 激増！", multPrem: 1.40, multStd: 1.40, badgeColor: "bg-emerald-100 text-emerald-900", weight: 40 },
+                    { icon: "☀️", title: "盛夏の堅調な売れ行き", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 30 },
+                    { icon: "🌀", title: "大型台風直撃でお盆商戦消滅！", effectText: "高値・標準枠 -30% 激減！", multPrem: 0.70, multStd: 0.70, badgeColor: "bg-red-100 text-red-900", weight: 30 }
+                ]
+            },
+            {
+                month: 9,
+                label: "9月（残暑・秋の端境期）",
+                weather: "🌀 秋雨前線・台風シーズン",
+                volatility: "変動幅: -25% 〜 +15%",
+                desc: "夏物から秋物への切り替え期。8月に仕入れすぎた在庫が期限切れ予備軍になりやすい要注意月。",
+                seasonFactor: 0.90,
+                roulettePool: [
+                    { icon: "🌕", title: "シルバーウィーク行楽特需", effectText: "高値・標準枠 +15% 増加", multPrem: 1.15, multStd: 1.15, badgeColor: "bg-emerald-100 text-emerald-900", weight: 25 },
+                    { icon: "⛅", title: "端境期の落ち着いた推移", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 40 },
+                    { icon: "🌀", title: "秋雨前線停滞で客足低迷", effectText: "高値・標準枠 -25% 激減！", multPrem: 0.75, multStd: 0.75, badgeColor: "bg-red-100 text-red-900", weight: 35 }
+                ]
+            },
+            {
+                month: 10,
+                label: "10月（味覚の秋・ハロウィン）",
+                weather: "🍂 秋晴れ・行楽シーズン",
+                volatility: "変動幅: -15% 〜 +25%",
+                desc: "秋晴れが続き食卓需要が回復。ブランドが育っていれば高値枠がしっかり機能する。",
+                seasonFactor: 1.06,
+                roulettePool: [
+                    { icon: "🎃", title: "秋の味覚＆ハロウィン特需！", effectText: "高値枠 +30% / 標準枠 +20%", multPrem: 1.30, multStd: 1.20, badgeColor: "bg-emerald-100 text-emerald-900", weight: 35 },
+                    { icon: "🍂", title: "秋晴れで順調な売れ行き", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 45 },
+                    { icon: "📉", title: "物価高による節約志向の波", effectText: "高値枠 -20% / 標準枠 -10%", multPrem: 0.80, multStd: 0.90, badgeColor: "bg-amber-100 text-amber-900", weight: 20 }
+                ]
+            },
+            {
+                month: 11,
+                label: "11月（鍋物解禁・ブラックフライデー）",
+                weather: "🍁 朝晩冷え込み・晴天",
+                volatility: "変動幅: -15% 〜 +30%",
+                desc: "冷え込みと共に鍋食材・年末商戦前哨戦がスタート。12月本番に向けた仕込み月。",
+                seasonFactor: 1.15,
+                roulettePool: [
+                    { icon: "🛍️", title: "ブラックフライデーセール大爆発！", effectText: "高値・標準枠 +30% 激増！", multPrem: 1.30, multStd: 1.30, badgeColor: "bg-emerald-100 text-emerald-900", weight: 35 },
+                    { icon: "🍁", title: "冷え込みで鍋需要が堅調", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 45 },
+                    { icon: "☀️", title: "暖冬傾向で冬物食材が鈍い", effectText: "高値・標準枠 -15% 減少", multPrem: 0.85, multStd: 0.85, badgeColor: "bg-amber-100 text-amber-900", weight: 20 }
+                ]
+            },
+            {
+                month: 12,
+                label: "12月（歳末・クリスマス最大商戦）",
+                weather: "🎄 冬の晴天・年末寒波",
+                volatility: "変動幅: -20% 〜 +45%",
+                desc: "1年最大の書き入れ時！育ったブランド力で高値販売を一気に叩き出す決算総仕上げ月。",
+                seasonFactor: 1.35,
+                roulettePool: [
+                    { icon: "🎄", title: "歳末＆クリスマス特需大爆発！", effectText: "高値枠 +45% / 標準枠 +35% 激増！", multPrem: 1.45, multStd: 1.35, badgeColor: "bg-emerald-100 text-emerald-900", weight: 45 },
+                    { icon: "❄️", title: "年末らしい旺盛な需要", effectText: "計画通り（販売枠 100%）", multPrem: 1.00, multStd: 1.00, badgeColor: "bg-blue-100 text-blue-900", weight: 35 },
+                    { icon: "🌨️", title: "年末大雪で配送遅延・一部キャンセル", effectText: "高値・標準枠 -20% 減少", multPrem: 0.80, multStd: 0.80, badgeColor: "bg-amber-100 text-amber-900", weight: 20 }
+                ]
+            }
         ];
 
         function initGameState() {
             state = {
                 month: 1,
-                cash: 1000,          // 手許現金 1,000万円
-                accountsReceivable: 1250, // 期首売掛金 1,250万円（前月売上分）
-                // 在庫ロット管理（FIFO用：age 2=今月末期限切れ, age 1=来月末期限切れ, age 0=新鮮）
+                cash: 1000,               // 手許現金 1,000万円
+                accountsReceivable: 1250, // 期首売掛金 1,250万円
+                // 在庫ロット管理（FIFO：age 2=期限残り1ヶ月(見切り対象), age 1=期限残り2ヶ月, age 0=期限残り3ヶ月(新鮮)）
                 // 合計 3,125ケース × 0.80万円 = 2,500万円
                 inventory: [
-                    { qty: 625, unitCost: 0.80, age: 2 },
-                    { qty: 1250, unitCost: 0.80, age: 1 },
-                    { qty: 1250, unitCost: 0.80, age: 0 }
+                    { qty: 800, unitCost: 0.80, age: 2 },
+                    { qty: 1000, unitCost: 0.80, age: 1 },
+                    { qty: 1325, unitCost: 0.80, age: 0 }
                 ],
-                debt: 0,             // 短期借入金
-                initialEquity: 4750, // 期首自己資本 4,750万円
-                baseFixedCost: 230,  // 月額固定費 230万円
-                salesPower: 1,       // 営業力レベル（1〜5）
-                maxStockCapacity: 5000, // 倉庫保管上限ケース数
+                debt: 0,
+                initialEquity: 4750,
+                baseFixedCost: 230,
+                salesPower: 1,
+                maxStockCapacity: 5000,
+                brandEquity: 20,          // ブランド価値（初期20pt / 最大100pt）
+                zeroWasteStreak: 0,       // 連続廃棄ゼロ達成月数
+                discountUsedMonths: 0,    // 見切り処分活用月数
                 // 累計MQ会計データ
                 cumPQ: 0,
                 cumVQ: 0,
                 cumMQ: 0,
                 cumF: 0,
                 cumWasteLoss: 0,
+                cumWasteQty: 0,
                 cumProfit: 0,
                 cumSoldQty: 0,
                 // グラフ・履歴用配列
@@ -648,372 +1081,686 @@
                     labels: ["期首"],
                     cash: [1000],
                     profit: [0],
-                    equity: [4750]
+                    brand: [20]
                 },
                 logs: []
             };
             selectedPurchaseQty = 1000;
+            pendingBankrupt = false;
+            pendingPeriodEnd = false;
+            isRouletteSpinning = false;
         }
 
-        // 仕入数量に応じた単価（ボリュームディスカウント）
+        // トーストメッセージ表示
+        function showToast(msg, bgClass = "bg-slate-800") {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `${bgClass} text-white text-xs font-bold px-4 py-3 rounded-xl shadow-lg max-w-sm transition-opacity duration-300`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = "0";
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // 在庫集計ヘルパー
+        function getInventorySummary() {
+            let age2 = 0, age1 = 0, age0 = 0, totalVal = 0;
+            for (const lot of state.inventory) {
+                if (lot.age === 2) age2 += lot.qty;
+                else if (lot.age === 1) age1 += lot.qty;
+                else age0 += lot.qty;
+                totalVal += lot.qty * lot.unitCost;
+            }
+            const totalQty = age2 + age1 + age0;
+            const freshnessRate = totalQty > 0
+                ? Math.round(((age0 * 1.0 + age1 * 0.6 + age2 * 0.1) / totalQty) * 100)
+                : 100;
+            return {
+                age2,
+                age1,
+                age0,
+                totalQty,
+                totalVal: Math.round(totalVal),
+                freshnessRate
+            };
+        }
+
+        // 仕入単価（ボリュームディスカウント）
         function getPurchaseUnitCost(qty) {
             if (qty >= 2000) return 0.76;
             if (qty >= 1500) return 0.78;
             return 0.80;
         }
 
-        // 在庫の総数量と総金額を取得
-        function getInventorySummary() {
-            let totalQty = 0;
-            let totalVal = 0;
-            let age0 = 0, age1 = 0, age2 = 0;
+        // ブランドランク名称
+        function getBrandRankLabel(pt) {
+            if (pt >= 85) return "伝説のトップブランド";
+            if (pt >= 65) return "人気指名ブランド";
+            if (pt >= 45) return "信頼の定番卸";
+            if (pt >= 25) return "地域密着卸";
+            return "無名卸";
+        }
 
-            state.inventory.forEach(lot => {
-                totalQty += lot.qty;
-                totalVal += lot.qty * lot.unitCost;
-                if (lot.age === 0) age0 += lot.qty;
-                if (lot.age === 1) age1 += lot.qty;
-                if (lot.age === 2) age2 += lot.qty;
-            });
+        // 今月の3段階チャネル別単価＆需要上限を取得
+        function getChannelSpecs() {
+            const cfg = monthlyMarketConfig[state.month - 1];
+            const sf = cfg.seasonFactor;
+            const brandPt = state.brandEquity;
+            const powerMult = 1 + (state.salesPower - 1) * 0.15;
+
+            // ① ブランド高値販売：ブランドptが高いほど単価1.18万→1.30万、上限枠が大きく拡大
+            const premiumPrice = Number((1.18 + (brandPt / 100) * 0.12).toFixed(2));
+            const premiumCap = Math.round((150 + Math.pow(brandPt, 1.35) * 3.8) * sf * powerMult / 25) * 25;
+
+            // ② 標準ルート販売：ブランドptに応じて単価1.00万→1.08万へ底上げ
+            const standardPrice = Number((0.99 + (brandPt / 100) * 0.09).toFixed(2));
+            const standardCap = Math.round((1100 + brandPt * 4.5) * sf * powerMult / 25) * 25;
+
+            // ③ 見切り・特売処分：単価0.65万（鉄則損切り価格）・常に期限残り1ヶ月在庫全量＋αを確実に消化可能
+            const inv = getInventorySummary();
+            const discountPrice = 0.65;
+            const discountCap = Math.max(Math.round(2200 * sf / 25) * 25, inv.age2 + 500);
+
+            // ルーレット変動幅（最小〜最大枠）を算出
+            const premMults = cfg.roulettePool.map(r => r.multPrem);
+            const stdMults = cfg.roulettePool.map(r => r.multStd);
+            const minPremMult = Math.min(...premMults);
+            const maxPremMult = Math.max(...premMults);
+            const minStdMult = Math.min(...stdMults);
+            const maxStdMult = Math.max(...stdMults);
+
+            const basePremCap = Math.max(100, premiumCap);
+            const baseStdCap = Math.max(500, standardCap);
+
+            const premMinCap = Math.max(50, Math.round((basePremCap * minPremMult) / 25) * 25);
+            const premMaxCap = Math.max(50, Math.round((basePremCap * maxPremMult) / 25) * 25);
+            const stdMinCap = Math.max(200, Math.round((baseStdCap * minStdMult) / 25) * 25);
+            const stdMaxCap = Math.max(200, Math.round((baseStdCap * maxStdMult) / 25) * 25);
 
             return {
-                totalQty: Math.round(totalQty),
-                totalVal: Math.round(totalVal),
-                age0,
-                age1,
-                age2
+                premium: { price: premiumPrice, cap: basePremCap, minCap: premMinCap, maxCap: premMaxCap },
+                standard: { price: standardPrice, cap: baseStdCap, minCap: stdMinCap, maxCap: stdMaxCap },
+                discount: { price: discountPrice, cap: discountCap, minCap: discountCap, maxCap: discountCap }
             };
         }
 
-        // 仕入ボタン選択
+        // 仕入数量ボタン選択
         function setPurchase(qty) {
             selectedPurchaseQty = qty;
             document.querySelectorAll('.purchase-btn').forEach(btn => {
-                const val = parseInt(btn.dataset.val);
+                const val = Number(btn.getAttribute('data-val'));
                 if (val === qty) {
-                    btn.classList.add('bg-blue-900', 'text-white', 'border-blue-900');
-                    btn.classList.remove('bg-white', 'text-slate-800', 'border-slate-300');
+                    btn.className = "purchase-btn py-2 rounded-lg text-xs font-bold border-2 border-blue-800 bg-blue-50 text-blue-950 shadow-xs transition cursor-pointer";
                 } else {
-                    btn.classList.remove('bg-blue-900', 'text-white', 'border-blue-900');
-                    btn.classList.add('bg-white', 'text-slate-800', 'border-slate-300');
+                    btn.className = "purchase-btn py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer";
                 }
             });
             updatePreview();
         }
 
-        // 市場競争ロジック（プレイヤーの販売可能上限を算出）
-        function calculateMarketSalesCap(price, isPromo, salesPower) {
-            const market = monthlyMarketConfig[state.month - 1];
-            // プレイヤーの魅力度スコア（価格が安いほど高く、営業力・プロモで加点）
-            const priceDiff = market.rivalA - price; // 基準1.00万との差
-            let attractiveness = 1.0 + (priceDiff * 4.5) + ((salesPower - 1) * 0.18);
-            if (isPromo) attractiveness += 0.35;
-            attractiveness = Math.max(0.25, attractiveness);
+        // ワンクリック補助：「【鉄則】期限1ヶ月前を特売で即さばく」配分を自動セット
+        function autoClearOldStock() {
+            const inv = getInventorySummary();
+            const specs = getChannelSpecs();
+            const availableTotal = inv.totalQty + selectedPurchaseQty;
 
-            const rivalAScore = 1.0;
-            const rivalBScore = 1.0 + ((market.rivalA - market.rivalB) * 3.8);
+            // 1. 鉄則：期限残り1ヶ月在庫（inv.age2）の全量を「③ 見切り・特売処分」へ確実にセット
+            const discQty = Math.min(specs.discount.cap, Math.ceil(inv.age2 / 25) * 25, availableTotal);
+            let rem = availableTotal - discQty;
 
-            const totalScore = attractiveness + rivalAScore + rivalBScore;
-            const playerShare = attractiveness / totalScore;
+            // 2. 残りの新鮮な在庫から「① ブランド高値枠」を最大まで確保
+            const premQty = Math.min(specs.premium.cap, Math.floor(rem / 25) * 25);
+            rem -= premQty;
 
-            return Math.round(market.demand * playerShare);
+            // 3. さらに残る在庫で「② 標準ルート枠」および準予備軍（inv.age1）を消化
+            const targetStd = Math.max(inv.age1, Math.min(specs.standard.cap, 1000));
+            const stdQty = Math.min(specs.standard.cap, targetStd, Math.floor(rem / 25) * 25);
+
+            document.getElementById('input-qty-premium').value = premQty;
+            document.getElementById('input-qty-standard').value = stdQty;
+            document.getElementById('input-qty-discount').value = discQty;
+
+            updatePreview();
+            showToast(`鉄則セット完了：期限残り1ヶ月（${inv.age2}c）を見切り処分へ優先配分しました！`, "bg-red-700");
         }
 
-        // リアルタイムUI＆プレビュー更新
+        // 選択中の戦略投資（F4）の集計ヘルパー
+        function getSelectedInvestments() {
+            const brand = document.getElementById('inv-chk-brand').checked;
+            const sales = document.getElementById('inv-chk-sales').checked;
+            const logistics = document.getElementById('inv-chk-logistics').checked;
+
+            const oneTimeInvest = brand ? 40 : 0;
+            const addedMonthlyFixed = (sales ? 20 : 0) + (logistics ? 15 : 0);
+            const totalCurrentOutflow = oneTimeInvest + addedMonthlyFixed;
+
+            return {
+                brand,
+                sales,
+                logistics,
+                oneTimeInvest,
+                addedMonthlyFixed,
+                totalCurrentOutflow
+            };
+        }
+
+        // ブランド変動ロジック（シミュレーションと実行の両方で共通使用）
+        function calculateBrandDelta(wasteQty, nextMonthReserveQty, totalEndStock, invChoices) {
+            let delta = 0;
+
+            // 1. 廃棄ロス判定（1ケースでも期限切れ廃棄を出すと取引先から「悪徳業者」扱いされ大幅減点）
+            if (wasteQty > 0) {
+                delta -= (15 + Math.ceil(wasteQty / 100) * 2);
+            } else {
+                // 廃棄ゼロ達成ボーナス
+                delta += (state.zeroWasteStreak >= 2) ? 4 : 3;
+            }
+
+            // 2. 完全フレッシュ達成＆ローテーション判定
+            // 当月の期限1ヶ月前在庫をさばき切り、さらに翌月持ち越しの期限1ヶ月前在庫＝0c（完全フレッシュ達成）で+8ptボーナス！
+            if (wasteQty === 0 && nextMonthReserveQty === 0) {
+                delta += 8; // 取引先からの絶大な信頼獲得ボーナス（+8pt）
+            } else if (nextMonthReserveQty <= 300) {
+                delta += 2;
+            } else if (nextMonthReserveQty >= 1000) {
+                delta -= 3; // 在庫滞留による鮮度低下ペナルティ
+            }
+
+            // 3. 戦略投資効果（複数同時適用）
+            if (invChoices.brand) delta += 6;
+            if (invChoices.logistics) delta += 3;
+
+            return delta;
+        }
+
+        // 実行前リアルタイム試算更新
         function updatePreview() {
             const inv = getInventorySummary();
-            const unitCost = getPurchaseUnitCost(selectedPurchaseQty);
-            const purchaseCost = Math.round(selectedPurchaseQty * unitCost);
+            const specs = getChannelSpecs();
+
+            // 仕入情報
+            const unitPurchaseCost = getPurchaseUnitCost(selectedPurchaseQty);
+            const purchaseCashOut = Math.round(selectedPurchaseQty * unitPurchaseCost);
             const postPurchaseStock = inv.totalQty + selectedPurchaseQty;
 
-            // 仕入表示更新
-            document.getElementById('purchase-unit-badge').textContent = `仕入単価 V: ${unitCost.toFixed(2)}万円/c`;
-            document.getElementById('preview-purchase-cost').textContent = `${purchaseCost.toLocaleString()}万円`;
-            const postStockEl = document.getElementById('preview-post-stock');
-            postStockEl.textContent = `${postPurchaseStock.toLocaleString()}c`;
-            if (postPurchaseStock > state.maxStockCapacity) {
-                postStockEl.classList.add('text-red-600');
-                postStockEl.textContent += ` (上限${state.maxStockCapacity}c超過!)`;
-            } else {
-                postStockEl.classList.remove('text-red-600');
-            }
+            document.getElementById('purchase-unit-badge').textContent = `仕入単価 V: ${unitPurchaseCost.toFixed(2)}万円/c`;
+            document.getElementById('preview-purchase-cost').textContent = `${purchaseCashOut.toLocaleString()}万円`;
+            document.getElementById('preview-post-stock').textContent = `${postPurchaseStock.toLocaleString()}c`;
 
-            // 販売スライダー値取得
-            const sellPrice = parseFloat(document.getElementById('input-sell-price').value);
-            const targetQty = parseInt(document.getElementById('input-sell-qty').value);
-            document.getElementById('label-sell-price').textContent = sellPrice.toFixed(2);
-            document.getElementById('label-sell-qty').textContent = targetQty.toLocaleString();
+            // スライダー上限同期
+            const premInput = document.getElementById('input-qty-premium');
+            const stdInput = document.getElementById('input-qty-standard');
+            const discInput = document.getElementById('input-qty-discount');
 
-            // 平均原価ベースの概算粗利M
-            const avgCost = inv.totalQty > 0 ? (inv.totalVal / inv.totalQty) : unitCost;
-            const estMargin = sellPrice - avgCost;
-            const marginBadge = document.getElementById('preview-margin-badge');
-            marginBadge.textContent = `1cあたり概算粗利 M: ${estMargin.toFixed(2)}万円`;
-            if (estMargin < 0.12) {
-                marginBadge.className = "text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
-            } else {
-                marginBadge.className = "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
-            }
+            premInput.max = specs.premium.cap;
+            stdInput.max = specs.standard.cap;
+            discInput.max = specs.discount.cap;
 
-            // 投資・財務アクション取得
-            const invChoice = document.getElementById('input-investment').value;
-            const finChoice = parseInt(document.getElementById('input-finance').value);
+            if (Number(premInput.value) > specs.premium.cap) premInput.value = specs.premium.cap;
+            if (Number(stdInput.value) > specs.standard.cap) stdInput.value = specs.standard.cap;
+            if (Number(discInput.value) > specs.discount.cap) discInput.value = specs.discount.cap;
 
-            let extraFixed = 0;
-            let oneTimeCost = 0;
-            let isPromo = false;
-            let tempSalesPower = state.salesPower;
+            const qPrem = Number(premInput.value);
+            const qStd = Number(stdInput.value);
+            const qDisc = Number(discInput.value);
+            const plannedTotalQty = qPrem + qStd + qDisc;
+
+            // チャネル単価・粗利表示更新
+            const avgCost = postPurchaseStock > 0
+                ? (inv.totalVal + purchaseCashOut) / postPurchaseStock
+                : 0.80;
+
+            document.getElementById('ch1-price').textContent = specs.premium.price.toFixed(2);
+            document.getElementById('ch1-margin').textContent = (specs.premium.price - avgCost).toFixed(2);
+            document.getElementById('label-qty-premium').textContent = qPrem.toLocaleString();
+            document.getElementById('max-qty-premium').textContent = specs.premium.cap.toLocaleString();
+            document.getElementById('range-qty-premium').textContent = `ルーレット枠幅: ${specs.premium.minCap.toLocaleString()} 〜 ${specs.premium.maxCap.toLocaleString()} c`;
+            document.getElementById('sub-pq-premium').textContent = Math.round(qPrem * specs.premium.price).toLocaleString();
+
+            document.getElementById('ch2-price').textContent = specs.standard.price.toFixed(2);
+            document.getElementById('ch2-margin').textContent = (specs.standard.price - avgCost).toFixed(2);
+            document.getElementById('label-qty-standard').textContent = qStd.toLocaleString();
+            document.getElementById('max-qty-standard').textContent = specs.standard.cap.toLocaleString();
+            document.getElementById('range-qty-standard').textContent = `ルーレット枠幅: ${specs.standard.minCap.toLocaleString()} 〜 ${specs.standard.maxCap.toLocaleString()} c`;
+            document.getElementById('sub-pq-standard').textContent = Math.round(qStd * specs.standard.price).toLocaleString();
+
+            document.getElementById('ch3-price').textContent = specs.discount.price.toFixed(2);
+            const discMargin = specs.discount.price - avgCost;
+            document.getElementById('ch3-margin').textContent = `${discMargin >= 0 ? '+' : ''}${discMargin.toFixed(2)}`;
+            document.getElementById('label-qty-discount').textContent = qDisc.toLocaleString();
+            document.getElementById('max-qty-discount').textContent = specs.discount.cap.toLocaleString();
+            document.getElementById('range-qty-discount').textContent = `ルーレット枠幅: 変動なし（最大 ${specs.discount.cap.toLocaleString()} c消化可）`;
+            document.getElementById('sub-pq-discount').textContent = Math.round(qDisc * specs.discount.price).toLocaleString();
+
+            // 在庫上限による実販売可能数の按分（高値→標準→見切りの順、または在庫不足時）
+            let remStock = postPurchaseStock;
+            const effPrem = Math.min(qPrem, remStock); remStock -= effPrem;
+            const effStd = Math.min(qStd, remStock); remStock -= effStd;
+            const effDisc = Math.min(qDisc, remStock); remStock -= effDisc;
+            const actualSellableQty = effPrem + effStd + effDisc;
+
+            const estPQ = Math.round(
+                effPrem * specs.premium.price +
+                effStd * specs.standard.price +
+                effDisc * specs.discount.price
+            );
+            const estVQ = Math.round(actualSellableQty * avgCost);
+            const estMQ = estPQ - estVQ;
+            const avgSellPrice = actualSellableQty > 0 ? (estPQ / actualSellableQty) : 0;
+
+            document.getElementById('preview-total-sell-qty').textContent = actualSellableQty.toLocaleString();
+            document.getElementById('preview-avg-price').textContent = avgSellPrice.toFixed(2);
+
+            // FIFO消化シミュレーション（廃棄ロスと翌月予備軍の予測）
+            const simWasteQty = Math.max(0, inv.age2 - actualSellableQty);
+            const simWasteLoss = Math.round(simWasteQty * 0.80);
+            const soldFromAge1 = Math.max(0, actualSellableQty - inv.age2);
+            const nextMonthReserveQty = Math.max(0, inv.age1 - soldFromAge1);
+            const endTotalStock = Math.max(0, postPurchaseStock - actualSellableQty - simWasteQty);
+
+            // 戦略投資コスト・固定費（複数同時選択対応）
+            const invChoices = getSelectedInvestments();
+            const investBadgeEl = document.getElementById('invest-total-badge');
             const invDescEl = document.getElementById('investment-desc');
 
-            if (invChoice === 'promo') {
-                oneTimeCost = 50;
-                isPromo = true;
-                invDescEl.textContent = "当月のみ50万円を投じ、店頭販促・特売で一気にシェアを奪います。";
-            } else if (invChoice === 'sales') {
-                extraFixed = 20;
-                tempSalesPower += 1;
-                invDescEl.textContent = "営業マンを1名増員。今月以降ずっと固定費+20万/月、販売力が永続UPします。";
-            } else if (invChoice === 'logistics') {
-                extraFixed = 15;
-                invDescEl.textContent = "倉庫体制を強化。今月以降ずっと固定費+15万/月、保管上限が+1,500c拡大します。";
+            investBadgeEl.textContent = `当月投資支出: ${invChoices.totalCurrentOutflow}万円`;
+            if (invChoices.totalCurrentOutflow > 0) {
+                investBadgeEl.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 number-tabular";
+                const activeNames = [];
+                if (invChoices.brand) activeNames.push("ブランドPR");
+                if (invChoices.sales) activeNames.push("営業採用");
+                if (invChoices.logistics) activeNames.push("物流改善");
+                invDescEl.textContent = `選択中（${activeNames.join("＋")}）：当月支出+${invChoices.totalCurrentOutflow}万 / 翌月以降固定費+${invChoices.addedMonthlyFixed}万`;
             } else {
-                invDescEl.textContent = "固定費を増やさず現状維持で利益を最大化します。";
+                investBadgeEl.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 number-tabular";
+                invDescEl.textContent = "複数同時投資も可能です。手許資金と固定費のバランスを見て選択してください。";
             }
 
-            // 市場需要予測テキスト
-            const marketCap = calculateMarketSalesCap(sellPrice, isPromo, tempSalesPower);
-            const forecastEl = document.getElementById('preview-demand-forecast');
-            if (targetQty > postPurchaseStock) {
-                forecastEl.textContent = `在庫不足（最大 ${postPurchaseStock.toLocaleString()}c までしか売れません）`;
-                forecastEl.className = "font-bold text-amber-700";
-            } else if (marketCap >= targetQty) {
-                forecastEl.textContent = `完売見込み（市場獲得枠：約${marketCap.toLocaleString()}c）`;
-                forecastEl.className = "font-bold text-emerald-700";
+            // 財務・金利
+            const finDelta = Number(document.getElementById('input-finance').value);
+            const postDebt = Math.max(0, state.debt + finDelta);
+            const interestCost = Math.round(postDebt * 0.005);
+
+            const totalSimFixed = state.baseFixedCost + invChoices.addedMonthlyFixed + invChoices.oneTimeInvest + interestCost;
+            const estProfit = estMQ - totalSimFixed - simWasteLoss;
+            const estBrandDelta = calculateBrandDelta(simWasteQty, nextMonthReserveQty, endTotalStock, invChoices);
+
+            // キャッシュフロー試算（売掛回収100% + 当月売上50% + 借入増 - 仕入現金 - 固定費 - 返済）
+            const baseAvailableCash = state.cash + state.accountsReceivable;
+            const currentSalesAndBorrowIn = Math.round(estPQ * 0.5) + Math.max(0, finDelta);
+            const cashIn = baseAvailableCash + currentSalesAndBorrowIn;
+            const totalFixedCashOut = state.baseFixedCost + invChoices.addedMonthlyFixed + invChoices.oneTimeInvest + interestCost;
+            const cashOut = purchaseCashOut + totalFixedCashOut + Math.max(0, -finDelta);
+            const estEndCash = cashIn - cashOut;
+
+            // 手許資金繰りモニター更新
+            document.getElementById('cf-available-base').textContent = `${baseAvailableCash.toLocaleString()}万円`;
+            document.getElementById('cf-inflow-sales').textContent = `+${currentSalesAndBorrowIn.toLocaleString()}万円`;
+            document.getElementById('cf-outflow-total').textContent = `-${cashOut.toLocaleString()}万円`;
+
+            const cfMonitorEndEl = document.getElementById('cf-monitor-end');
+            const cfSafetyBadgeEl = document.getElementById('cf-safety-badge');
+            cfMonitorEndEl.textContent = `${estEndCash.toLocaleString()}万円`;
+
+            if (estEndCash < 0) {
+                cfMonitorEndEl.className = "text-red-600 number-tabular";
+                cfSafetyBadgeEl.textContent = "🚨 資金ショート危険";
+                cfSafetyBadgeEl.className = "text-red-600 font-extrabold";
+            } else if (estEndCash < 500) {
+                cfMonitorEndEl.className = "text-amber-700 number-tabular";
+                cfSafetyBadgeEl.textContent = "⚠️ 資金余裕少なめ";
+                cfSafetyBadgeEl.className = "text-amber-700 font-extrabold";
             } else {
-                forecastEl.textContent = `価格競争で売れ残り懸念（獲得枠：約${marketCap.toLocaleString()}c）`;
-                forecastEl.className = "font-bold text-red-600";
+                cfMonitorEndEl.className = "text-blue-900 number-tabular";
+                cfSafetyBadgeEl.textContent = "✅ 資金安全圏";
+                cfSafetyBadgeEl.className = "text-emerald-700 font-extrabold";
             }
 
-            // 目標通り売れた場合の試算シミュレーション
-            const simSellQty = Math.min(targetQty, postPurchaseStock);
-            const simPQ = Math.round(simSellQty * sellPrice);
-            const simVQ = Math.round(simSellQty * avgCost);
-            const simMQ = simPQ - simVQ;
+            // 試算UI反映
+            const mqEl = document.getElementById('sim-mq');
+            mqEl.textContent = `${estMQ >= 0 ? '+' : ''}${estMQ.toLocaleString()}万円`;
+            mqEl.className = `text-xs sm:text-sm font-extrabold number-tabular ${estMQ >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
 
-            const currentDebt = Math.max(0, state.debt + finChoice);
-            const interest = Math.round(currentDebt * 0.005);
-            const simF = state.baseFixedCost + extraFixed + oneTimeCost + interest;
-            const simProfit = simMQ - simF;
+            const wasteSimEl = document.getElementById('sim-waste-loss');
+            if (simWasteLoss > 0) {
+                wasteSimEl.textContent = `-${simWasteLoss.toLocaleString()}万円 (${simWasteQty.toLocaleString()}c)`;
+            } else {
+                wasteSimEl.textContent = "0万円 (0c)";
+            }
+            wasteSimEl.className = "text-xs sm:text-sm font-extrabold text-slate-200 number-tabular";
 
-            // キャッシュフロー試算（期首現金 + 売掛回収 + 当月売上50% + 財務変動 - 仕入 - 固定費）
-            const cashIn = state.accountsReceivable + Math.round(simPQ * 0.5) + (finChoice > 0 ? finChoice : 0);
-            const cashOut = purchaseCost + simF + (finChoice < 0 ? Math.abs(finChoice) : 0);
-            const simEndCash = state.cash + cashIn - cashOut;
+            const profEl = document.getElementById('sim-profit');
+            profEl.textContent = `${estProfit >= 0 ? '+' : ''}${estProfit.toLocaleString()}万円`;
+            profEl.className = `text-xs sm:text-sm font-extrabold number-tabular ${estProfit >= 0 ? 'text-white' : 'text-red-400'}`;
 
-            document.getElementById('sim-mq').textContent = `${simMQ >= 0 ? '+' : ''}${simMQ.toLocaleString()}万円`;
-            document.getElementById('sim-profit').textContent = `${simProfit >= 0 ? '+' : ''}${simProfit.toLocaleString()}万円`;
-            const endCashEl = document.getElementById('sim-end-cash');
-            endCashEl.textContent = `${simEndCash.toLocaleString()}万円`;
+            const brandEl = document.getElementById('sim-brand-delta');
+            brandEl.textContent = `${estBrandDelta >= 0 ? '+' : ''}${estBrandDelta} pt`;
+            brandEl.className = `text-xs sm:text-sm font-extrabold number-tabular ${estBrandDelta >= 0 ? 'text-amber-300' : 'text-red-400'}`;
 
+            const cashEl = document.getElementById('sim-end-cash');
+            cashEl.textContent = `${estEndCash.toLocaleString()}万円`;
             const warnEl = document.getElementById('sim-cash-warning');
-            if (simEndCash < 0) {
-                endCashEl.className = "text-sm sm:text-base font-extrabold text-red-400 number-tabular";
+            if (estEndCash < 0) {
+                cashEl.className = "text-xs sm:text-sm font-extrabold text-red-400 number-tabular";
                 warnEl.classList.remove('hidden');
             } else {
-                endCashEl.className = "text-sm sm:text-base font-extrabold text-amber-300 number-tabular";
+                cashEl.className = "text-xs sm:text-sm font-extrabold text-sky-300 number-tabular";
                 warnEl.classList.add('hidden');
             }
         }
 
         // ==========================================
-        // ターン実行処理（1ヶ月分の営業・決算処理）
+        // ルーレット抽選＆ターン実行（季節・天候リスク反映）
         // ==========================================
-        function executeTurn() {
-            const inv = getInventorySummary();
-            const invChoice = document.getElementById('input-investment').value;
-            const finChoice = parseInt(document.getElementById('input-finance').value);
-            const sellPrice = parseFloat(document.getElementById('input-sell-price').value);
-            const targetQty = parseInt(document.getElementById('input-sell-qty').value);
+        function pickWeightedRoulette(pool) {
+            const totalWeight = pool.reduce((sum, item) => sum + item.weight, 0);
+            let r = Math.random() * totalWeight;
+            for (const item of pool) {
+                if (r < item.weight) return item;
+                r -= item.weight;
+            }
+            return pool[0];
+        }
 
-            // 倉庫容量チェック
-            const newCapacity = state.maxStockCapacity + (invChoice === 'logistics' ? 1500 : 0);
-            if (inv.totalQty + selectedPurchaseQty > newCapacity) {
-                showToast(`倉庫の保管上限（${newCapacity.toLocaleString()}ケース）を超える仕入はできません。仕入数を減らすか物流改善を行ってください。`);
+        function startTurnWithRoulette() {
+            if (isRouletteSpinning) return;
+
+            const invBefore = getInventorySummary();
+            const purchaseQty = selectedPurchaseQty;
+            const invChoices = getSelectedInvestments();
+            const futureCapacity = state.maxStockCapacity + (invChoices.logistics ? 1500 : 0);
+
+            if (invBefore.totalQty + purchaseQty > futureCapacity) {
+                showToast(`倉庫保管上限（${futureCapacity.toLocaleString()}c）を超えています。仕入数量を減らすか物流投資を行ってください。`, "bg-red-700");
                 return;
             }
 
-            // 1. 戦略投資の反映
-            let oneTimeCost = 0;
-            let isPromo = false;
-            if (invChoice === 'promo') {
-                oneTimeCost = 50;
-                isPromo = true;
-            } else if (invChoice === 'sales') {
+            isRouletteSpinning = true;
+            const cfg = monthlyMarketConfig[state.month - 1];
+            const pool = cfg.roulettePool;
+            const chosenEvent = pickWeightedRoulette(pool);
+
+            const rModal = document.getElementById('roulette-modal');
+            const rMonth = document.getElementById('roulette-month-label');
+            const rIcon = document.getElementById('roulette-icon');
+            const rTitle = document.getElementById('roulette-title');
+            const rEffect = document.getElementById('roulette-effect');
+            const rSlotBox = document.getElementById('roulette-slot-box');
+            const rSubNote = document.getElementById('roulette-sub-note');
+
+            rMonth.textContent = state.month;
+            rSlotBox.className = "bg-slate-100 border-2 border-slate-300 rounded-xl p-5 transition-all duration-150";
+            rSubNote.textContent = "天候・セール反響を抽選中...";
+            rModal.classList.remove('hidden');
+            rModal.classList.add('flex');
+
+            let spinCount = 0;
+            const maxSpins = 14;
+            const spinInterval = setInterval(() => {
+                const sample = pool[spinCount % pool.length];
+                rIcon.textContent = sample.icon === " blizzard" ? "🌨️" : sample.icon;
+                rTitle.textContent = sample.title;
+                rEffect.textContent = sample.effectText;
+                spinCount++;
+
+                if (spinCount >= maxSpins) {
+                    clearInterval(spinInterval);
+                    // 確定演出
+                    rIcon.textContent = chosenEvent.icon === " blizzard" ? "🌨️" : chosenEvent.icon;
+                    rTitle.textContent = chosenEvent.title;
+                    rEffect.textContent = chosenEvent.effectText;
+
+                    if (chosenEvent.multStd > 1.0) {
+                        rSlotBox.className = "bg-emerald-50 border-2 border-emerald-500 rounded-xl p-5 scale-105 transition-all duration-200";
+                        rSubNote.textContent = "追い風発生！実際の販売上限枠が拡大しました！";
+                    } else if (chosenEvent.multStd < 1.0) {
+                        rSlotBox.className = "bg-red-50 border-2 border-red-500 rounded-xl p-5 scale-105 transition-all duration-200";
+                        rSubNote.textContent = "逆風発生！予定していた販売枠が縮小しました！";
+                    } else {
+                        rSlotBox.className = "bg-blue-50 border-2 border-blue-500 rounded-xl p-5 transition-all duration-200";
+                        rSubNote.textContent = "計画通りの市場環境で確定しました。";
+                    }
+
+                    setTimeout(() => {
+                        rModal.classList.add('hidden');
+                        rModal.classList.remove('flex');
+                        isRouletteSpinning = false;
+                        executeTurn(chosenEvent);
+                    }, 1150);
+                }
+            }, 85);
+        }
+
+        function executeTurn(rouletteEvent) {
+            const invBefore = getInventorySummary();
+            const baseSpecs = getChannelSpecs();
+
+            // ルーレット倍率を適用した「実際の市場需要上限枠」
+            const actualPremiumCap = Math.max(50, Math.round((baseSpecs.premium.cap * rouletteEvent.multPrem) / 25) * 25);
+            const actualStandardCap = Math.max(200, Math.round((baseSpecs.standard.cap * rouletteEvent.multStd) / 25) * 25);
+            const actualDiscountCap = baseSpecs.discount.cap; // 見切り処分は常に消化可能
+
+            // 1. 仕入処理
+            const purchaseQty = selectedPurchaseQty;
+            const unitPurchaseCost = getPurchaseUnitCost(purchaseQty);
+            const purchaseCost = Math.round(purchaseQty * unitPurchaseCost);
+            const invChoices = getSelectedInvestments();
+
+            if (purchaseQty > 0) {
+                state.inventory.push({ qty: purchaseQty, unitCost: unitPurchaseCost, age: 0 });
+            }
+
+            // 2. チャネル別販売数量の確定（ルーレット変動後の実需要枠＆総在庫範囲内で確定）
+            const qPremPlan = Number(document.getElementById('input-qty-premium').value);
+            const qStdPlan = Number(document.getElementById('input-qty-standard').value);
+            const qDiscPlan = Number(document.getElementById('input-qty-discount').value);
+
+            let totalAvailable = invBefore.totalQty + purchaseQty;
+            const actualPremQty = Math.min(qPremPlan, actualPremiumCap, totalAvailable);
+            totalAvailable -= actualPremQty;
+            const actualStdQty = Math.min(qStdPlan, actualStandardCap, totalAvailable);
+            totalAvailable -= actualStdQty;
+            const actualDiscQty = Math.min(qDiscPlan, actualDiscountCap, totalAvailable);
+            totalAvailable -= actualDiscQty;
+
+            const actualSoldQty = actualPremQty + actualStdQty + actualDiscQty;
+            const missedSalesQty = (qPremPlan - actualPremQty) + (qStdPlan - actualStdQty);
+
+            // 3. FIFO（先入先出）による在庫引当と原価(VQ)計算
+            state.inventory.sort((a, b) => b.age - a.age);
+            let remainingToShip = actualSoldQty;
+            let actualVQFloat = 0;
+
+            for (const lot of state.inventory) {
+                if (remainingToShip <= 0) break;
+                const take = Math.min(lot.qty, remainingToShip);
+                actualVQFloat += take * lot.unitCost;
+                lot.qty -= take;
+                remainingToShip -= take;
+            }
+            state.inventory = state.inventory.filter(lot => lot.qty > 0);
+
+            const pqPrem = Math.round(actualPremQty * baseSpecs.premium.price);
+            const pqStd = Math.round(actualStdQty * baseSpecs.standard.price);
+            const pqDisc = Math.round(actualDiscQty * baseSpecs.discount.price);
+            const actualPQ = pqPrem + pqStd + pqDisc;
+            const actualVQ = Math.round(actualVQFloat);
+            const actualMQ = actualPQ - actualVQ;
+
+            // 4. 月末在庫の加齢（age + 1）と賞味期限切れ廃棄処理
+            let wasteQty = 0;
+            let wasteLossFloat = 0;
+            const nextInventory = [];
+
+            for (const lot of state.inventory) {
+                const nextAge = lot.age + 1;
+                if (nextAge >= 3) {
+                    wasteQty += lot.qty;
+                    wasteLossFloat += lot.qty * lot.unitCost;
+                } else {
+                    nextInventory.push({ qty: lot.qty, unitCost: lot.unitCost, age: nextAge });
+                }
+            }
+            state.inventory = nextInventory;
+            const wasteLoss = Math.round(wasteLossFloat);
+
+            // 翌月持ち越しの「期限残り1ヶ月在庫（age === 2）」を集計
+            let nextMonthReserveQty = 0;
+            let endTotalStock = 0;
+            for (const lot of state.inventory) {
+                if (lot.age === 2) nextMonthReserveQty += lot.qty;
+                endTotalStock += lot.qty;
+            }
+
+            // 5. ブランド価値・連続記録更新
+            const brandDelta = calculateBrandDelta(wasteQty, nextMonthReserveQty, endTotalStock, invChoices);
+            state.brandEquity = Math.max(0, Math.min(100, state.brandEquity + brandDelta));
+
+            if (wasteQty === 0) {
+                state.zeroWasteStreak += 1;
+            } else {
+                state.zeroWasteStreak = 0;
+            }
+            if (actualDiscQty > 0) {
+                state.discountUsedMonths += 1;
+            }
+
+            // 6. 財務・金利・固定費・利益計算（複数投資同時適用）
+            const finDelta = Number(document.getElementById('input-finance').value);
+            state.debt = Math.max(0, state.debt + finDelta);
+            const interestCost = Math.round(state.debt * 0.005);
+
+            const oneTimeInvest = invChoices.oneTimeInvest;
+            if (invChoices.sales) {
                 state.baseFixedCost += 20;
                 state.salesPower += 1;
-            } else if (invChoice === 'logistics') {
+            }
+            if (invChoices.logistics) {
                 state.baseFixedCost += 15;
                 state.maxStockCapacity += 1500;
             }
 
-            // 2. 仕入処理（新しいロット age:0 を追加）
-            const unitCost = getPurchaseUnitCost(selectedPurchaseQty);
-            const purchaseCost = Math.round(selectedPurchaseQty * unitCost);
-            if (selectedPurchaseQty > 0) {
-                state.inventory.push({
-                    qty: selectedPurchaseQty,
-                    unitCost: unitCost,
-                    age: 0
-                });
-            }
-
-            // 3. 市場販売処理（先入先出 FIFO：ageが大きい順＝古い順に並べ替えて出荷）
-            state.inventory.sort((a, b) => b.age - a.age);
-
-            const marketCap = calculateMarketSalesCap(sellPrice, isPromo, state.salesPower);
-            // わずかな市場ランダム揺らぎ（±5%）
-            const randomFactor = 0.95 + (Math.random() * 0.10);
-            const actualMarketLimit = Math.round(marketCap * randomFactor);
-
-            const totalAvailableQty = state.inventory.reduce((sum, lot) => sum + lot.qty, 0);
-            const actualSoldQty = Math.min(targetQty, actualMarketLimit, totalAvailableQty);
-
-            let remainingToSell = actualSoldQty;
-            let actualVQ = 0;
-
-            for (let i = 0; i < state.inventory.length; i++) {
-                if (remainingToSell <= 0) break;
-                const lot = state.inventory[i];
-                const take = Math.min(lot.qty, remainingToSell);
-                actualVQ += take * lot.unitCost;
-                lot.qty -= take;
-                remainingToSell -= take;
-            }
-            actualVQ = Math.round(actualVQ);
-            const actualPQ = Math.round(actualSoldQty * sellPrice);
-            const actualMQ = actualPQ - actualVQ;
-
-            // 4. 在庫の加齢と賞味期限切れ（age >= 2 で売れ残ったロットを廃棄ロス計上）
-            let wasteLoss = 0;
-            let wasteQty = 0;
-            const nextInventory = [];
-
-            state.inventory.forEach(lot => {
-                if (lot.qty > 0) {
-                    if (lot.age >= 2) {
-                        // 3ヶ月経過により廃棄
-                        wasteQty += lot.qty;
-                        wasteLoss += lot.qty * lot.unitCost;
-                    } else {
-                        nextInventory.push({
-                            qty: lot.qty,
-                            unitCost: lot.unitCost,
-                            age: lot.age + 1
-                        });
-                    }
-                }
-            });
-            wasteLoss = Math.round(wasteLoss);
-            state.inventory = nextInventory;
-
-            // 5. 財務・金利・固定費計算
-            if (finChoice > 0) {
-                state.debt += finChoice;
-            } else if (finChoice < 0) {
-                state.debt = Math.max(0, state.debt + finChoice);
-            }
-            const interest = Math.round(state.debt * 0.005);
-            const totalFixedCost = state.baseFixedCost + oneTimeCost + interest;
-
-            // 当月経常利益 G（廃棄ロスも特別損失として利益から控除）
+            const totalFixedCost = state.baseFixedCost + oneTimeInvest + interestCost;
             const monthlyProfit = actualMQ - totalFixedCost - wasteLoss;
 
-            // 6. キャッシュフロー（資金繰り）計算
-            // 収入：前月売掛金100%回収 ＋ 当月売上50%現金入金 ＋ 新規借入
+            // 7. キャッシュフロー＆売掛金更新（売上50%当月現金入金・50%翌月売掛金）
             const cashFromAR = state.accountsReceivable;
-            const cashFromSales = Math.round(actualPQ * 0.5);
-            const newAR = actualPQ - cashFromSales; // 残り50%は翌月売掛金へ
-            const cashBorrow = finChoice > 0 ? finChoice : 0;
-            const totalCashIn = cashFromAR + cashFromSales + cashBorrow;
+            const cashFromCurrentSales = Math.round(actualPQ * 0.5);
+            const newAR = actualPQ - cashFromCurrentSales;
+            const borrowCashIn = Math.max(0, finDelta);
+            const repayCashOut = Math.max(0, -finDelta);
 
-            // 支出：当月仕入 ＋ 固定費・投資・金利 ＋ 借入返済
-            const cashRepay = finChoice < 0 ? Math.abs(finChoice) : 0;
-            const totalCashOut = purchaseCost + totalFixedCost + cashRepay;
+            const totalCashIn = cashFromAR + cashFromCurrentSales + borrowCashIn;
+            const totalCashOut = purchaseCost + totalFixedCost + repayCashOut;
 
             state.cash = state.cash + totalCashIn - totalCashOut;
             state.accountsReceivable = newAR;
 
-            // 7. 累計値更新
+            // 8. 累計値・履歴更新
             state.cumPQ += actualPQ;
             state.cumVQ += actualVQ;
             state.cumMQ += actualMQ;
             state.cumF += (totalFixedCost + wasteLoss);
             state.cumWasteLoss += wasteLoss;
+            state.cumWasteQty += wasteQty;
             state.cumProfit += monthlyProfit;
             state.cumSoldQty += actualSoldQty;
 
-            const currentEquity = state.initialEquity + state.cumProfit;
-
-            // グラフ・履歴記録
             state.history.labels.push(`${state.month}月`);
             state.history.cash.push(state.cash);
             state.history.profit.push(state.cumProfit);
-            state.history.equity.push(currentEquity);
+            state.history.brand.push(state.brandEquity);
 
             state.logs.unshift({
                 month: state.month,
-                soldQty: actualSoldQty,
-                price: sellPrice,
                 pq: actualPQ,
                 mq: actualMQ,
                 profit: monthlyProfit,
-                wasteLoss: wasteLoss,
-                endCash: state.cash
+                wasteQty,
+                discQty: actualDiscQty,
+                brand: state.brandEquity,
+                brandDelta,
+                cash: state.cash
             });
 
-            // 8. 結果モーダル表示
+            // 進行フラグ設定
+            pendingBankrupt = state.cash < 0;
+            pendingPeriodEnd = state.month >= 12;
+
+            // 9. 月次レポートモーダル表示
+            const actualDefenseCost = Math.round(actualDiscQty * 0.15);
+            const actualAvoidedQty = Math.max(0, invBefore.age2 - wasteQty);
+            const actualWasteAvoided = Math.round(actualAvoidedQty * 0.80);
+
             showTurnResultModal({
                 month: state.month,
-                targetQty,
+                rouletteEvent,
+                missedSalesQty,
                 actualSoldQty,
-                sellPrice,
+                actualPremQty,
+                actualStdQty,
+                actualDiscQty,
+                specs: baseSpecs,
+                pqPrem,
+                pqStd,
+                pqDisc,
                 actualPQ,
                 actualMQ,
+                actualDefenseCost,
+                actualWasteAvoided,
                 totalFixedCost,
                 wasteLoss,
                 wasteQty,
+                nextMonthReserveQty,
                 monthlyProfit,
+                brandDelta,
+                brandEquity: state.brandEquity,
                 totalCashIn,
                 totalCashOut,
-                endCash: state.cash,
-                actualMarketLimit
+                endCash: state.cash
             });
-
-            // 投資・財務セレクトをリセット
-            document.getElementById('input-investment').value = 'none';
-            document.getElementById('input-finance').value = '0';
-
-            renderAll();
         }
 
-        // 月次結果モーダル表示とフィードバック生成
+        // 月次結果モーダル表示
         function showTurnResultModal(res) {
             document.getElementById('modal-turn-month').textContent = res.month;
-            const badge = document.getElementById('modal-turn-badge');
+
+            // ルーレット結果表示
+            document.getElementById('res-roulette-name').textContent = res.rouletteEvent.title;
+            const rMultEl = document.getElementById('res-roulette-mult');
+            rMultEl.textContent = res.rouletteEvent.effectText;
+            rMultEl.className = `font-extrabold px-2 py-0.5 rounded ${res.rouletteEvent.badgeColor}`;
+
+            const badgeEl = document.getElementById('modal-turn-badge');
             if (res.endCash < 0) {
-                badge.textContent = "資金ショート（倒産）";
-                badge.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-red-600 text-white";
+                badgeEl.textContent = "資金ショート倒産";
+                badgeEl.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-red-600 text-white";
             } else if (res.monthlyProfit >= 0) {
-                badge.textContent = "単月黒字";
-                badge.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950";
+                badgeEl.textContent = "黒字達成";
+                badgeEl.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950";
             } else {
-                badge.textContent = "単月赤字";
-                badge.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-amber-400 text-slate-950";
+                badgeEl.textContent = "単月赤字";
+                badgeEl.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-amber-400 text-slate-950";
             }
 
-            document.getElementById('res-target-q').textContent = res.targetQty.toLocaleString();
             document.getElementById('res-actual-q').textContent = res.actualSoldQty.toLocaleString();
-            document.getElementById('res-price').textContent = res.sellPrice.toFixed(2);
+            document.getElementById('res-p-prem').textContent = res.specs.premium.price.toFixed(2);
+            document.getElementById('res-q-prem').textContent = res.actualPremQty.toLocaleString();
+            document.getElementById('res-pq-prem').textContent = res.pqPrem.toLocaleString();
+
+            document.getElementById('res-p-std').textContent = res.specs.standard.price.toFixed(2);
+            document.getElementById('res-q-std').textContent = res.actualStdQty.toLocaleString();
+            document.getElementById('res-pq-std').textContent = res.pqStd.toLocaleString();
+
+            document.getElementById('res-p-disc').textContent = res.specs.discount.price.toFixed(2);
+            document.getElementById('res-q-disc').textContent = res.actualDiscQty.toLocaleString();
+            document.getElementById('res-pq-disc').textContent = res.pqDisc.toLocaleString();
+
+            document.getElementById('res-defense-cost').textContent = `-${res.actualDefenseCost.toLocaleString()}万円`;
+            document.getElementById('res-waste-avoided').textContent = `+${res.actualWasteAvoided.toLocaleString()}万円`;
+
             document.getElementById('res-pq').textContent = res.actualPQ.toLocaleString();
             document.getElementById('res-mq').textContent = `${res.actualMQ >= 0 ? '+' : ''}${res.actualMQ.toLocaleString()}`;
             document.getElementById('res-f').textContent = res.totalFixedCost.toLocaleString();
@@ -1027,61 +1774,70 @@
                 wasteRow.classList.add('hidden');
             }
 
-            const profitEl = document.getElementById('res-profit');
-            profitEl.textContent = `${res.monthlyProfit >= 0 ? '+' : ''}${res.monthlyProfit.toLocaleString()}万円`;
-            profitEl.className = `number-tabular ${res.monthlyProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`;
+            const profEl = document.getElementById('res-profit');
+            profEl.textContent = `${res.monthlyProfit >= 0 ? '+' : ''}${res.monthlyProfit.toLocaleString()}万円`;
+            profEl.className = `number-tabular ${res.monthlyProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`;
+
+            document.getElementById('res-brand-change').textContent = `${res.brandDelta >= 0 ? '+' : ''}${res.brandDelta} pt → ${res.brandEquity} pt`;
+
+            // 師範の講評
+            let feedback = "";
+            if (res.endCash < 0) {
+                feedback = "帳簿上の利益に関わらず、手許現金が底をついた（黒字倒産）。天候や季節の変動で売上が落ちた際にも耐えられる手許資金と慎重な投資バランスを心がけよ！";
+            } else if (res.wasteLoss > 0) {
+                feedback = `【鉄則違反】${res.rouletteEvent.title}の影響も重なり期限残り1ヶ月在庫をさばき切れず、${res.wasteQty}ケース（${res.wasteLoss}万円）の廃棄ロスを出してしまった！天候・閑散期リスクを見越した見切り処分が不可欠だ。`;
+            } else if (res.missedSalesQty > 0) {
+                feedback = `【市場変動】「${res.rouletteEvent.title}」により需要枠が縮小し、予定より ${res.missedSalesQty}ケース 売れ残りが発生した。固定費を増やしすぎず、次の月で見切り処分や在庫調整を行おう。`;
+            } else if (res.nextMonthReserveQty === 0) {
+                feedback = "見事な「完全フレッシュ経営」だ！季節・天候の波を読み切り、期限残り1ヶ月在庫も翌月予備軍もゼロに抑えたため、信頼ボーナス（+8pt）を獲得したぞ！";
+            } else if (res.actualDiscQty > 0 && res.wasteLoss === 0) {
+                feedback = `鉄則通り、見切り処分（${res.actualDiscQty}c / 防衛コスト-${res.actualDefenseCost}万）を断行して廃棄ロス（${res.actualWasteAvoided}万相当）を完全に防ぎ切ったな！この堅実さがブランドを守る。`;
+            } else {
+                feedback = `廃棄ロスゼロを継続中（連続${state.zeroWasteStreak}ヶ月）。来月の期限残り1ヶ月在庫は${res.nextMonthReserveQty}ケースあるため、来月の天候予報も見ながら確実にさばき切ろう。`;
+            }
+            document.getElementById('res-feedback').textContent = feedback;
 
             document.getElementById('res-cash-in').textContent = res.totalCashIn.toLocaleString();
             document.getElementById('res-cash-out').textContent = res.totalCashOut.toLocaleString();
-            const endCashEl = document.getElementById('res-end-cash');
-            endCashEl.textContent = `${res.endCash.toLocaleString()}万円`;
-            endCashEl.className = `number-tabular ${res.endCash < 0 ? 'text-red-600' : 'text-blue-950'}`;
-
-            // 師範の分析フィードバック
-            let feedback = "";
-            if (res.endCash < 0) {
-                feedback = "帳簿上の利益に関わらず、手許現金が底をついた（黒字倒産）。仕入の現金払いと売上回収のタイムラグを読み誤ったな。";
-            } else if (res.wasteLoss > 0) {
-                feedback = `賞味期限切れで${res.wasteQty}ケース（${res.wasteLoss}万円）を廃棄してしまった！食品卸において在庫の滞留は利益を一瞬で吹き飛ばすぞ。`;
-            } else if (res.actualSoldQty < res.targetQty && res.actualMarketLimit < res.targetQty) {
-                feedback = "ライバルとの価格・営業力競争に負け、目標数量を売り切れなかった。価格を下げるか営業力を強化してシェアを奪い返せ。";
-            } else if (res.sellPrice <= 0.90 && res.monthlyProfit < 20) {
-                feedback = "安売りで数量は出たが、1ケースあたりの粗利（M）が薄すぎて固定費を十分に賄えていない。値決めこそ経営だ！";
-            } else if (res.monthlyProfit >= 80) {
-                feedback = "見事な采配だ！高い限界利益（MQ）を確保しつつ在庫回転も健全。この調子で自己資本を厚くしていこう。";
-            } else {
-                feedback = "堅実な月次運営だ。来月の市場需要と賞味期限が近づいている在庫の数をよく確認して次の一手を打とう。";
-            }
-            document.getElementById('res-feedback').textContent = feedback;
+            document.getElementById('res-end-cash').textContent = `${res.endCash.toLocaleString()}万円`;
 
             const modal = document.getElementById('turn-result-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
-        // モーダルを閉じて次の月または最終決算へ
+        // 月次結果モーダルを閉じて次月または決算へ進む
         function closeTurnModal() {
             const modal = document.getElementById('turn-result-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
 
-            // 倒産判定または12ヶ月終了判定
-            if (state.cash < 0) {
+            if (pendingBankrupt) {
+                renderAll();
                 showFinalModal(true);
                 return;
             }
-            if (state.month >= 12) {
+
+            if (pendingPeriodEnd) {
+                renderAll();
                 showFinalModal(false);
                 return;
             }
 
+            // 次の月へ進める
             state.month += 1;
+            document.getElementById('inv-chk-brand').checked = false;
+            document.getElementById('inv-chk-sales').checked = false;
+            document.getElementById('inv-chk-logistics').checked = false;
+            document.getElementById('input-finance').value = "0";
             renderAll();
         }
 
         // 最終決算・ランク判定モーダル
         function showFinalModal(isBankrupt) {
             const finalEquity = state.initialEquity + state.cumProfit;
+            const avgSellPrice = state.cumSoldQty > 0 ? (state.cumPQ / state.cumSoldQty) : 0;
+            const priceGain = avgSellPrice - 1.00;
             const titleEl = document.getElementById('final-title');
             const headerEl = document.getElementById('final-header');
             const reviewEl = document.getElementById('final-review');
@@ -1089,35 +1845,37 @@
             if (isBankrupt) {
                 headerEl.className = "bg-red-900 text-white p-6 text-center";
                 titleEl.textContent = "経営破綻（資金ショート倒産）";
-                reviewEl.textContent = `${state.month}ヶ月目にして手許現金がマイナスとなり、支払不能に陥りました。どれだけ良い商品を扱っていても「勘定合って銭足らず」では会社は続きません。在庫の買いすぎを控え、キャッシュフローを意識して再挑戦してください！`;
+                reviewEl.textContent = `${state.month}ヶ月目にして手許現金がマイナスとなり、支払不能に陥りました。「勘定合って銭足らず」を防ぐため、見切り処分による早期現金化と仕入量のバランスを見直して再挑戦してください。`;
             } else {
                 headerEl.className = "bg-slate-900 text-white p-6 text-center";
                 let rank = "C";
                 let rankName = "発展途上経営者";
-                if (finalEquity >= 5800 && state.cash >= 1500) {
+                if (finalEquity >= 5500 && state.brandEquity >= 75 && state.cumWasteQty === 0) {
                     rank = "S";
-                    rankName = "伝説の食品卸王";
-                    reviewEl.textContent = "素晴らしい経営手腕です！高い限界利益率の維持、完璧な在庫鮮度管理（FIFO）、そして盤石なキャッシュフローを両立し、自己資本を大きく伸ばしました。";
-                } else if (finalEquity >= 5300) {
+                    rankName = "【称号：完全フレッシュ経営】伝説のブランド卸";
+                    reviewEl.textContent = "完璧な1年間です！12ヶ月間「総廃棄ケース数 0ケース」を達成し、期限1ヶ月前見切りの鉄則とフレッシュローテーションを貫きました。無名卸から業界トップブランドへと躍進し、平均販売単価(P)を大きく引き上げた経営手腕は圧巻です！";
+                } else if (finalEquity >= 5100 && state.brandEquity >= 55 && state.cumWasteQty === 0) {
                     rank = "A";
-                    rankName = "一流経営者";
-                    reviewEl.textContent = "見事な黒字決算です。市場の季節変動を読み切り、安定した利益と現金を残しました。さらなる高みを目指すなら、早期の営業力投資でシェア拡大を狙ってみましょう。";
+                    rankName = "【称号：完全フレッシュ経営】一流ブランド経営者";
+                    reviewEl.textContent = "見事な「総廃棄0ケース」達成と黒字決算です！見切り処分による防衛と高値販売を巧みに使い分け、取引先の信頼を勝ち取り自己資本とブランド価値の両方を大きく伸ばしました。";
                 } else if (finalEquity >= 4750) {
                     rank = "B";
                     rankName = "堅実経営者";
-                    reviewEl.textContent = "1年間倒産せずに乗り切り、期首の自己資本を守り抜きました。次は「値決め（P）」と「仕入ボリュームディスカウント（V）」を工夫し、もう一段上の利益を目指しましょう。";
+                    reviewEl.textContent = "1年間倒産せずに乗り切り、自己資本を守り抜きました。次は「期限残り1ヶ月在庫を絶対に廃棄させない（総廃棄0ケース）」を徹底し、完全フレッシュボーナスでブランド価値を75pt以上へ育ててみましょう。";
                 } else {
                     rank = "C";
                     rankName = "赤字決算・要改善";
-                    reviewEl.textContent = "1年間生き残りましたが、年間通算では自己資本を減らす結果となりました。固定費（F）を賄えるだけの限界利益（MQ）を毎月確保できるよう、価格設定と廃棄ロス削減を見直しましょう。";
+                    reviewEl.textContent = "1年間生き残りましたが、年間通算では自己資本を減らす結果となりました。賞味期限1ヶ月前の見切り処分をためらわず実行して廃棄ロスとブランド低下を防ぎ、高値販売チャネルを育てましょう。";
                 }
                 titleEl.textContent = `経営ランク：${rank}（${rankName}）`;
             }
 
             document.getElementById('final-equity').textContent = `${finalEquity.toLocaleString()}万円`;
             document.getElementById('final-profit').textContent = `${state.cumProfit >= 0 ? '+' : ''}${state.cumProfit.toLocaleString()}万円`;
-            document.getElementById('final-cash').textContent = `${state.cash.toLocaleString()}万円`;
-            document.getElementById('final-waste').textContent = `${state.cumWasteLoss.toLocaleString()}万円`;
+            document.getElementById('final-brand').textContent = `${state.brandEquity} pt`;
+            document.getElementById('final-waste').textContent = `${state.cumWasteQty.toLocaleString()}c (${state.cumWasteLoss.toLocaleString()}万)`;
+            document.getElementById('final-discount-count').textContent = `${state.discountUsedMonths}ヶ月`;
+            document.getElementById('final-avg-p').textContent = `${avgSellPrice.toFixed(2)}万 (${priceGain >= 0 ? '+' : ''}${priceGain.toFixed(2)})`;
 
             const modal = document.getElementById('final-modal');
             modal.classList.remove('hidden');
@@ -1125,244 +1883,156 @@
         }
 
         // ==========================================
-        // 画面全体の再描画（KPI・市場・在庫・MQ・BS・グラフ）
+        // 画面全体レンダリング
         // ==========================================
-        function renderAll() {
-            const inv = getInventorySummary();
-            const currentEquity = state.initialEquity + state.cumProfit;
-            const totalAssets = state.cash + state.accountsReceivable + inv.totalVal;
-            const equityRatio = totalAssets > 0 ? Math.round((currentEquity / totalAssets) * 100) : 0;
+        // フローティング電卓ロジック＆ドラッグ移動
+        // ==========================================
+        let calcCurrent = "0";
+        let calcPrev = null;
+        let calcOp = null;
+        let calcResetNext = false;
 
-            // 上部KPIバー
-            document.getElementById('kpi-month').textContent = state.month;
-            document.getElementById('btn-month-label').textContent = state.month;
-            document.getElementById('kpi-cash').textContent = state.cash.toLocaleString();
-            document.getElementById('kpi-inventory-val').textContent = inv.totalVal.toLocaleString();
-            document.getElementById('kpi-inventory-qty').textContent = inv.totalQty.toLocaleString();
-
-            const kpiProfitEl = document.getElementById('kpi-profit');
-            kpiProfitEl.innerHTML = `${state.cumProfit >= 0 ? '+' : ''}${state.cumProfit.toLocaleString()}<span class="text-xs font-normal ml-0.5">万円</span>`;
-            kpiProfitEl.className = `font-extrabold text-base sm:text-lg number-tabular ${state.cumProfit >= 0 ? 'text-white' : 'text-red-400'}`;
-
-            document.getElementById('kpi-equity').textContent = currentEquity.toLocaleString();
-            document.getElementById('kpi-equity-ratio').textContent = equityRatio;
-
-            // 現金アラート
-            const cashAlert = document.getElementById('kpi-cash-alert');
-            const cashBox = document.getElementById('kpi-cash-box');
-            if (state.cash < 500) {
-                cashAlert.classList.remove('hidden');
-                cashBox.classList.add('border-red-500', 'bg-red-950/40');
-            } else {
-                cashAlert.classList.add('hidden');
-                cashBox.classList.remove('border-red-500', 'bg-red-950/40');
-            }
-
-            // 市場データ更新
-            const market = monthlyMarketConfig[state.month - 1];
-            document.getElementById('market-season-badge').textContent = market.label;
-            document.getElementById('market-demand').textContent = market.demand.toLocaleString();
-            document.getElementById('rival-a-price').textContent = market.rivalA.toFixed(2);
-            document.getElementById('rival-b-price').textContent = market.rivalB.toFixed(2);
-
-            // 師範の事前アドバイス更新
-            const mentorEl = document.getElementById('mentor-message');
-            if (inv.age2 > 0) {
-                mentorEl.textContent = `【緊急】今月末で賞味期限が切れる在庫が ${inv.age2.toLocaleString()}ケース あるぞ！何としても今月中にこれ以上の数量を売り切り、廃棄ロスを防げ！`;
-            } else if (state.cash < 600) {
-                mentorEl.textContent = `手許現金が ${state.cash.toLocaleString()}万円 まで減っている。新規仕入を抑えて現金を回収するか、短期借入で資金ショートを防ぐ判断が必要だ。`;
-            } else if (market.demand >= 4100) {
-                mentorEl.textContent = `${market.label}は書き入れ時だ！在庫が十分にあるなら強気の販売数量と適正価格で一気に限界利益（MQ）を稼ぎ出そう。`;
-            } else {
-                mentorEl.textContent = `現在の固定費は月 ${state.baseFixedCost}万円。粗利率20%なら月商 ${Math.round(state.baseFixedCost / 0.2).toLocaleString()}万円が損益分岐点だ。常にMQ＞Fを意識せよ。`;
-            }
-
-            // 在庫鮮度バー更新
-            document.getElementById('inv-age-2').textContent = inv.age2.toLocaleString();
-            document.getElementById('inv-age-1').textContent = inv.age1.toLocaleString();
-            document.getElementById('inv-age-0').textContent = inv.age0.toLocaleString();
-
-            const totalForBar = Math.max(1, inv.totalQty);
-            document.getElementById('bar-age-2').style.width = `${(inv.age2 / totalForBar) * 100}%`;
-            document.getElementById('bar-age-1').style.width = `${(inv.age1 / totalForBar) * 100}%`;
-            document.getElementById('bar-age-0').style.width = `${(inv.age0 / totalForBar) * 100}%`;
-
-            // ステータス・借入返済オプション更新
-            document.getElementById('stat-sales-power').textContent = state.salesPower;
-            document.getElementById('stat-max-stock').textContent = state.maxStockCapacity.toLocaleString();
-
-            const finSelect = document.getElementById('input-finance');
-            finSelect.options[0].text = `借入・返済なし（現在借入: ${state.debt.toLocaleString()}万円）`;
-            const repayOpt = document.getElementById('opt-repay-500');
-            if (state.debt >= 500) {
-                repayOpt.disabled = false;
-                repayOpt.text = `借入返済 -500万円（残高 ${state.debt.toLocaleString()}万）`;
-            } else {
-                repayOpt.disabled = true;
-                repayOpt.text = `借入返済 -500万円（借入なし）`;
-            }
-
-            // MQ会計ボックス更新
-            document.getElementById('mq-pq').textContent = state.cumPQ.toLocaleString();
-            document.getElementById('mq-q').textContent = state.cumSoldQty.toLocaleString();
-            document.getElementById('mq-vq').textContent = state.cumVQ.toLocaleString();
-            document.getElementById('mq-mq').textContent = state.cumMQ.toLocaleString();
-            document.getElementById('mq-f').textContent = state.cumF.toLocaleString();
-            document.getElementById('mq-g').textContent = state.cumProfit.toLocaleString();
-
-            const mRatio = state.cumPQ > 0 ? ((state.cumMQ / state.cumPQ) * 100).toFixed(1) : "0.0";
-            const fRatio = state.cumMQ > 0 ? `${Math.round((state.cumF / state.cumMQ) * 100)}%` : "-";
-            document.getElementById('mq-m-ratio').textContent = `${mRatio}%`;
-            document.getElementById('mq-f-ratio').textContent = fRatio;
-            document.getElementById('mq-waste-loss').textContent = `${state.cumWasteLoss.toLocaleString()}万円`;
-
-            // B/S（貸借対照表）更新
-            document.getElementById('bs-cash').textContent = state.cash.toLocaleString();
-            document.getElementById('bs-ar').textContent = state.accountsReceivable.toLocaleString();
-            document.getElementById('bs-inv').textContent = inv.totalVal.toLocaleString();
-            document.getElementById('bs-total-assets').textContent = totalAssets.toLocaleString();
-
-            document.getElementById('bs-debt').textContent = state.debt.toLocaleString();
-            document.getElementById('bs-retained').textContent = `${state.cumProfit >= 0 ? '+' : ''}${state.cumProfit.toLocaleString()}`;
-            document.getElementById('bs-total-liab-eq').textContent = (state.debt + currentEquity).toLocaleString();
-
-            // 月次履歴リスト更新
-            const logList = document.getElementById('history-log-list');
-            if (state.logs.length > 0) {
-                logList.innerHTML = state.logs.map(l => `
-                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex justify-between items-center">
-                        <div>
-                            <span class="font-bold text-slate-900">${l.month}ヶ月目</span>
-                            <span class="text-slate-500 ml-2">販売 ${l.soldQty.toLocaleString()}c (@${l.price.toFixed(2)}万)</span>
-                            ${l.wasteLoss > 0 ? `<span class="text-red-600 font-bold ml-1">[廃棄-${l.wasteLoss}万]</span>` : ''}
-                        </div>
-                        <div class="text-right number-tabular">
-                            <span class="font-bold ${l.profit >= 0 ? 'text-emerald-700' : 'text-red-600'}">利益 ${l.profit >= 0 ? '+' : ''}${l.profit}万</span>
-                            <span class="text-slate-400 block text-[10px]">現金残: ${l.endCash.toLocaleString()}万</span>
-                        </div>
-                    </div>
-                `).join('');
-            }
-
-            updateChart();
-            updatePreview();
+        function toggleCalculator() {
+            const calcEl = document.getElementById('floating-calculator');
+            calcEl.classList.toggle('hidden');
         }
 
-        // Chart.js 初期化＆更新
-        function updateChart() {
-            const ctx = document.getElementById('financeChart').getContext('2d');
-            if (financeChart) {
-                financeChart.data.labels = state.history.labels;
-                financeChart.data.datasets[0].data = state.history.cash;
-                financeChart.data.datasets[1].data = state.history.profit;
-                financeChart.update();
-                return;
-            }
+        function updateCalcScreen() {
+            const disp = document.getElementById('calc-display');
+            const form = document.getElementById('calc-formula');
+            const numVal = Number(calcCurrent);
+            disp.textContent = !isNaN(numVal) && !calcCurrent.endsWith('.')
+                ? numVal.toLocaleString('ja-JP', { maximumFractionDigits: 6 })
+                : calcCurrent;
 
-            financeChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: state.history.labels,
-                    datasets: [
-                        {
-                            label: '手許現金（万円）',
-                            data: state.history.cash,
-                            borderColor: '#059669',
-                            backgroundColor: 'rgba(5, 150, 105, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.25,
-                            fill: true
-                        },
-                        {
-                            label: '累計経常利益 G（万円）',
-                            data: state.history.profit,
-                            borderColor: '#1e3a8a',
-                            backgroundColor: 'transparent',
-                            borderWidth: 2.5,
-                            borderDash: [4, 4],
-                            tension: 0.25
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: { boxWidth: 12, font: { size: 11 } }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            grid: { color: '#e2e8f0' },
-                            ticks: { font: { size: 10 } }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: { font: { size: 10 } }
-                        }
-                    }
+            const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[calcOp] || '';
+            form.textContent = calcPrev !== null ? `${Number(calcPrev).toLocaleString()} ${opSymbol}` : '';
+        }
+
+        function calcDigit(d) {
+            if (calcResetNext) {
+                calcCurrent = d === '.' ? '0.' : d;
+                calcResetNext = false;
+            } else {
+                if (d === '.' && calcCurrent.includes('.')) return;
+                if (calcCurrent === '0' && d !== '.') {
+                    calcCurrent = d;
+                } else if (calcCurrent.length < 12) {
+                    calcCurrent += d;
                 }
+            }
+            updateCalcScreen();
+        }
+
+        function calcOperator(op) {
+            if (calcOp !== null && !calcResetNext) {
+                calcEquals();
+            }
+            calcPrev = calcCurrent;
+            calcOp = op;
+            calcResetNext = true;
+            updateCalcScreen();
+        }
+
+        function calcEquals() {
+            if (calcOp === null || calcPrev === null) return;
+            const a = parseFloat(calcPrev);
+            const b = parseFloat(calcCurrent);
+            let res = 0;
+            if (calcOp === '+') res = a + b;
+            else if (calcOp === '-') res = a - b;
+            else if (calcOp === '*') res = a * b;
+            else if (calcOp === '/') res = b !== 0 ? a / b : 0;
+
+            calcCurrent = String(Math.round(res * 1000000) / 1000000);
+            calcPrev = null;
+            calcOp = null;
+            calcResetNext = true;
+            updateCalcScreen();
+        }
+
+        function calcClear() {
+            calcCurrent = "0";
+            calcPrev = null;
+            calcOp = null;
+            calcResetNext = false;
+            updateCalcScreen();
+        }
+
+        function calcBackspace() {
+            if (calcResetNext) return;
+            calcCurrent = calcCurrent.length > 1 ? calcCurrent.slice(0, -1) : "0";
+            updateCalcScreen();
+        }
+
+        function calcPercent() {
+            const val = parseFloat(calcCurrent);
+            if (!isNaN(val)) {
+                calcCurrent = String(Math.round((val / 100) * 1000000) / 1000000);
+                updateCalcScreen();
+            }
+        }
+
+        // 電卓のドラッグ＆タッチ移動初期化
+        function initDraggableCalculator() {
+            const calcBox = document.getElementById('floating-calculator');
+            const header = document.getElementById('calc-drag-header');
+            if (!calcBox || !header) return;
+
+            let isDragging = false;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            const onStart = (clientX, clientY) => {
+                isDragging = true;
+                const rect = calcBox.getBoundingClientRect();
+                offsetX = clientX - rect.left;
+                offsetY = clientY - rect.top;
+                calcBox.style.bottom = 'auto';
+                calcBox.style.right = 'auto';
+                calcBox.style.left = `${rect.left}px`;
+                calcBox.style.top = `${rect.top}px`;
+            };
+
+            const onMove = (clientX, clientY) => {
+                if (!isDragging) return;
+                const maxX = window.innerWidth - calcBox.offsetWidth;
+                const maxY = window.innerHeight - calcBox.offsetHeight;
+                const nextX = Math.max(0, Math.min(maxX, clientX - offsetX));
+                const nextY = Math.max(0, Math.min(maxY, clientY - offsetY));
+                calcBox.style.left = `${nextX}px`;
+                calcBox.style.top = `${nextY}px`;
+            };
+
+            const onEnd = () => {
+                isDragging = false;
+            };
+
+            header.addEventListener('mousedown', (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                onStart(e.clientX, e.clientY);
             });
+            document.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+            document.addEventListener('mouseup', onEnd);
+
+            header.addEventListener('touchstart', (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                const touch = e.touches[0];
+                onStart(touch.clientX, touch.clientY);
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                const touch = e.touches[0];
+                onMove(touch.clientX, touch.clientY);
+            }, { passive: true });
+            document.addEventListener('touchend', onEnd);
         }
 
-        // タブ切り替え
-        function switchTab(tabName) {
-            ['chart', 'bs', 'log'].forEach(t => {
-                document.getElementById(`tab-content-${t}`).classList.add('hidden');
-                document.getElementById(`tab-btn-${t}`).classList.remove('tab-active');
-                document.getElementById(`tab-btn-${t}`).classList.add('text-slate-500');
-            });
-            document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
-            document.getElementById(`tab-btn-${tabName}`).classList.add('tab-active');
-            document.getElementById(`tab-btn-${tabName}`).classList.remove('text-slate-500');
-        }
-
-        // カスタムトースト通知（alert不使用）
-        function showToast(msg) {
-            const toast = document.createElement('div');
-            toast.className = "fixed bottom-5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl shadow-xl z-50 transition-opacity";
-            toast.textContent = msg;
-            document.body.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
-
-        function openHelpModal() {
-            const m = document.getElementById('help-modal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        }
-
-        function closeHelpModal() {
-            const m = document.getElementById('help-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-        }
-
-        function resetGameConfirm() {
-            resetGame();
-            showToast("第1ヶ月目の初期状態にリセットしました。");
-        }
-
-        function resetGame() {
-            document.getElementById('final-modal').classList.add('hidden');
-            document.getElementById('final-modal').classList.remove('flex');
+        // 初期化実行
+        window.onload = function () {
             initGameState();
             setPurchase(1000);
-            document.getElementById('input-sell-price').value = "1.00";
-            document.getElementById('input-sell-qty').value = "1300";
-            document.getElementById('history-log-list').innerHTML = `<p class="text-slate-400 text-center py-6">まだ営業履歴がありません。左のパネルから1ヶ月目の意思決定を実行してください。</p>`;
-            renderAll();
-        }
-
-        // 起動時初期化
-        window.onload = function() {
-            initGameState();
-            setPurchase(1000);
+            initDraggableCalculator();
             renderAll();
         };
     </script>
