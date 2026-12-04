@@ -869,83 +869,113 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-indigo-200 overflow-hidden max-h-[90vh] flex flex-col">
             <div class="bg-indigo-950 text-white px-5 py-4 flex justify-between items-center shrink-0">
                 <div>
-                    <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase block">MG ACCOUNTING TEXTBOOK</span>
-                    <h3 class="font-extrabold text-base sm:text-lg">📐 限界利益（MQ）と損益分岐点（BEP）解説シート</h3>
+                    <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase block">INTRODUCTION TO MANAGEMENT ACCOUNTING</span>
+                    <h3 class="font-extrabold text-base sm:text-lg">📐 まずはここから！限界利益率と損益分岐点シート</h3>
                 </div>
                 <button type="button" onclick="closeBepSheetModal()" class="text-slate-300 hover:text-white font-bold text-lg px-2 cursor-pointer">✕</button>
             </div>
 
             <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-800 leading-relaxed">
-                <!-- 1. 限界利益とは -->
+                <!-- 冒頭の宣言 -->
+                <div class="bg-indigo-50 border-l-4 border-indigo-700 rounded-r-xl p-3.5">
+                    <p class="font-extrabold text-indigo-950 text-sm sm:text-base">
+                        今回は、「限界利益率」のシミュレーションゲームです。
+                    </p>
+                    <p class="text-xs text-slate-700 mt-1">
+                        難しい会計用語は不要です。会社がどうやって利益を残すのか、たった2つの費用の違いから順番に見ていきましょう。
+                    </p>
+                </div>
+
+                <!-- STEP 1: 変動費と固定費の例示 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+                    <h4 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                        <span class="bg-slate-800 text-white text-xs px-2 py-0.5 rounded">STEP 1</span>
+                        会社の費用は「変動費」と「固定費」の2つだけ！
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="bg-white border border-blue-200 rounded-lg p-3 space-y-1">
+                            <div class="font-extrabold text-blue-900 text-sm">📦 変動費（V）＝ 売れると増える費用</div>
+                            <p class="text-slate-600">商品が売れた数に比例して増減する費用です。</p>
+                            <div class="bg-blue-50/70 rounded p-2 text-blue-950 font-medium">
+                                <strong>【具体例】</strong><br>
+                                ・食品の<strong>仕入原価</strong>（1ケース売れるごとに0.80万円かかる）<br>
+                                ・配送用ダンボール代、販売手数料 など
+                            </div>
+                        </div>
+                        <div class="bg-white border border-amber-200 rounded-lg p-3 space-y-1">
+                            <div class="font-extrabold text-amber-900 text-sm">🏢 固定費（F）＝ 売れなくてもかかる費用</div>
+                            <p class="text-slate-600">売上がゼロでも毎月決まって必ずかかる費用です。</p>
+                            <div class="bg-amber-50/70 rounded p-2 text-amber-950 font-medium">
+                                <strong>【具体例】</strong><br>
+                                ・社員のお給料、倉庫や事務所の<strong>家賃</strong><br>
+                                ・トラックのリース代、広告宣伝費 など
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: 限界利益と限界利益率 -->
                 <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 space-y-2">
                     <h4 class="font-extrabold text-emerald-950 text-sm sm:text-base flex items-center gap-2">
-                        <span class="bg-emerald-600 text-white text-xs px-2 py-0.5 rounded">STEP 1</span>
-                        限界利益（M / MQ）と限界利益率（m）とは？
+                        <span class="bg-emerald-600 text-white text-xs px-2 py-0.5 rounded">STEP 2</span>
+                        売上から「変動費」を引いた残りが『限界利益』
                     </h4>
                     <p>
-                        <strong>限界利益（M）</strong>とは、売上高（P）から仕入原価などの変動費（V）を引いた「<strong>固定費を回収して利益を生み出すための原資</strong>」です。
+                        商品を売ったお金（売上高）から、まず仕入原価などの<strong>変動費</strong>を差し引いた残りを<strong>「限界利益（M / MQ）」</strong>と呼びます。この限界利益から、毎月の家賃や人件費などの<strong>固定費</strong>を支払って、最後に残ったお金が会社の<strong>「利益（G）」</strong>です。
                     </p>
                     <div class="bg-white rounded-lg p-3 border border-emerald-200 font-bold text-center text-emerald-950 space-y-1">
-                        <div>1個あたりの限界利益（M） ＝ 販売単価（P） − 仕入原価（V）</div>
+                        <div>限界利益（M） ＝ 売上高（P） − 変動費（V）</div>
                         <div class="text-xs text-emerald-800">限界利益率（m） ＝ 限界利益（MQ） ÷ 売上高（PQ） × 100（%）</div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
                         <div class="bg-amber-50 border border-amber-200 rounded-lg p-2">
                             <div class="font-bold text-amber-900">① ブランド高値</div>
-                            <div class="text-[11px] text-slate-600">売価1.20万 − 原価0.80万</div>
-                            <div class="font-extrabold text-amber-900 mt-0.5">M = +0.40万（率 33.3%）</div>
+                            <div class="text-[11px] text-slate-600">売価1.20万 − 仕入0.80万</div>
+                            <div class="font-extrabold text-amber-900 mt-0.5">限界利益 +0.40万（率 33.3%）</div>
                         </div>
                         <div class="bg-blue-50 border border-blue-200 rounded-lg p-2">
                             <div class="font-bold text-blue-900">② 標準ルート</div>
-                            <div class="text-[11px] text-slate-600">売価1.00万 − 原価0.80万</div>
-                            <div class="font-extrabold text-blue-900 mt-0.5">M = +0.20万（率 20.0%）</div>
+                            <div class="text-[11px] text-slate-600">売価1.00万 − 仕入0.80万</div>
+                            <div class="font-extrabold text-blue-900 mt-0.5">限界利益 +0.20万（率 20.0%）</div>
                         </div>
                         <div class="bg-red-50 border border-red-200 rounded-lg p-2">
                             <div class="font-bold text-red-900">③ 見切り処分</div>
-                            <div class="text-[11px] text-slate-600">売価0.65万 − 原価0.80万</div>
-                            <div class="font-extrabold text-red-700 mt-0.5">M = -0.15万（廃棄阻止用）</div>
+                            <div class="text-[11px] text-slate-600">売価0.65万 − 仕入0.80万</div>
+                            <div class="font-extrabold text-red-700 mt-0.5">限界利益 -0.15万（廃棄阻止用）</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. 損益分岐点とは -->
-                <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-4 space-y-2">
+                <!-- STEP 3: 結論・肝要なこと＆損益分岐点 -->
+                <div class="bg-blue-50/90 border border-blue-300 rounded-xl p-4 space-y-2.5">
                     <h4 class="font-extrabold text-blue-950 text-sm sm:text-base flex items-center gap-2">
-                        <span class="bg-blue-800 text-white text-xs px-2 py-0.5 rounded">STEP 2</span>
-                        損益分岐点（利益 G ＝ 0 になるライン）の計算式
+                        <span class="bg-blue-800 text-white text-xs px-2 py-0.5 rounded">STEP 3</span>
+                        利益を出すための鉄則と「損益分岐点」
                     </h4>
-                    <p>
-                        稼いだ限界利益（MQ）が、毎月の家賃・人件費などの<strong>固定費（F）</strong>とちょうど同じになった瞬間が<strong>損益分岐点（BEP）</strong>です。これを超えた分の限界利益がすべて会社の利益（G）になります。
-                    </p>
-                    <div class="bg-white rounded-lg p-3 border border-blue-200 font-bold text-center text-blue-950 space-y-1">
-                        <div>損益分岐点 売上高 ＝ 固定費（F） ÷ 限界利益率（m）</div>
-                        <div class="text-xs text-blue-800">損益分岐点 販売数量（Q） ＝ 固定費（F） ÷ 1ケースあたり限界利益（M）</div>
+                    <div class="bg-white border-l-4 border-amber-500 p-3 rounded-r-lg text-slate-900 font-bold leading-relaxed">
+                        したがって、利益を出すためには、<span class="text-emerald-700 underline decoration-2">「限界利益率を上げること」</span>や<span class="text-blue-800 underline decoration-2">「固定費を下げる（増やしすぎない）こと」</span>が肝要です。<br>
+                        つまりは、<span class="text-red-700">毎月数字を見ていくことが大事なのです。皆さんはやっていますか？</span>
                     </div>
+                    <p class="text-xs text-slate-700">
+                        毎月稼いだ限界利益（MQ）が、毎月の固定費（F）とぴったり同じになる売上ラインを<strong>「損益分岐点（利益＝0円）」</strong>といいます。
+                    </p>
                     <div class="bg-slate-800 text-white rounded-lg p-3 text-xs space-y-1">
-                        <div class="font-bold text-amber-300">💡 このゲームの期首モデルで計算してみよう！</div>
-                        <div>・毎月の固定費（F） ＝ <strong>230万円</strong></div>
-                        <div>・標準ルートのみで売る場合（単価1.00万・原価0.80万 → <strong>M = 0.20万 / 限界利益率 20%</strong>）</div>
+                        <div class="font-bold text-amber-300">💡 損益分岐点の計算式（このゲームの期首モデル例）</div>
+                        <div>・毎月の固定費（家賃・人件費など） ＝ <strong>230万円</strong></div>
+                        <div>・標準ルートのみで売る場合（限界利益率 <strong>20%</strong>）</div>
                         <div class="text-emerald-300 font-bold pt-1">
-                            → 損益分岐点売上 ＝ 230万円 ÷ 0.20 ＝ <strong>1,150万円（1,150ケース）</strong>！
+                            → 損益分岐点売上 ＝ 固定費 230万円 ÷ 限界利益率 0.20 ＝ <strong>1,150万円（1,150ケース）</strong>！
                         </div>
                         <div class="text-slate-300 text-[11px]">
-                            ※つまり標準ルートだけなら毎月1,150ケース以上売らないと赤字ですが、ブランド高値枠（M=0.40万）を増やすと限界利益率が上がり、少ない数量でも黒字化しやすくなります！
+                            ※ブランド価値を育てて高値販売を増やし「限界利益率」を高めれば、少ない販売数でもしっかり利益が残る強い会社になります！
                         </div>
                     </div>
-                </div>
-
-                <!-- 3. 経営道場の鉄則 -->
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs space-y-1">
-                    <div class="font-extrabold text-amber-950">🎯 実践のヒント（経営電卓を使って計算しよう！）</div>
-                    <p class="text-slate-700">
-                        投資（営業採用や物流改善）をして固定費（F）を+20万円増やすと、損益分岐点売上も上昇します。右下の<strong>「🧮 経営電卓」</strong>で「新しい固定費 ÷ 限界利益率」を計算し、天候リスクで売上が落ちても耐えられるかチェックしながら経営しましょう！
-                    </p>
                 </div>
             </div>
 
             <div class="p-4 bg-slate-50 border-t border-slate-200 shrink-0">
                 <button type="button" onclick="closeBepSheetModal()" class="w-full py-2.5 bg-indigo-900 hover:bg-indigo-800 text-white font-bold rounded-xl text-sm cursor-pointer">
-                    理解した！経営道場へ戻る
+                    理屈がわかった！シミュレーションを始める
                 </button>
             </div>
         </div>
@@ -1000,7 +1030,7 @@
         let isRouletteSpinning = false;
         let lastTurnSnapshot = null;
         const JOURNAL_STORAGE_KEY = "keiei_dojo_mg_journals_v1";
-        const BEP_SEEN_STORAGE_KEY = "keiei_dojo_mg_bep_seen_v1";
+        const BEP_SEEN_STORAGE_KEY = "keiei_dojo_mg_bep_seen_v2";
 
         // 12ヶ月分の季節セール・天候傾向・ルーレット変動プール
         const monthlyMarketConfig = [
@@ -1304,65 +1334,6 @@
             };
         }
 
-        // 仕入単価（ボリュームディスカウント）
-        function getPurchaseUnitCost(qty) {
-            if (qty >= 2000) return 0.76;
-            if (qty >= 1500) return 0.78;
-            return 0.80;
-        }
-
-        // ブランドランク名称
-        function getBrandRankLabel(pt) {
-            if (pt >= 85) return "伝説のトップブランド";
-            if (pt >= 65) return "人気指名ブランド";
-            if (pt >= 45) return "信頼の定番卸";
-            if (pt >= 25) return "地域密着卸";
-            return "無名卸";
-        }
-
-        // 今月の3段階チャネル別単価＆需要上限を取得
-        function getChannelSpecs() {
-            const cfg = monthlyMarketConfig[state.month - 1];
-            const sf = cfg.seasonFactor;
-            const brandPt = state.brandEquity;
-            const powerMult = 1 + (state.salesPower - 1) * 0.15;
-
-            // ① ブランド高値販売：ブランドptが高いほど単価1.18万→1.30万、上限枠が大きく拡大
-            const premiumPrice = Number((1.18 + (brandPt / 100) * 0.12).toFixed(2));
-            const premiumCap = Math.round((150 + Math.pow(brandPt, 1.35) * 3.8) * sf * powerMult / 25) * 25;
-
-            // ② 標準ルート販売：ブランドptに応じて単価1.00万→1.08万へ底上げ
-            const standardPrice = Number((0.99 + (brandPt / 100) * 0.09).toFixed(2));
-            const standardCap = Math.round((1100 + brandPt * 4.5) * sf * powerMult / 25) * 25;
-
-            // ③ 見切り・特売処分：単価0.65万（鉄則損切り価格）・常に期限残り1ヶ月在庫全量＋αを確実に消化可能
-            const inv = getInventorySummary();
-            const discountPrice = 0.65;
-            const discountCap = Math.max(Math.round(2200 * sf / 25) * 25, inv.age2 + 500);
-
-            // ルーレット変動幅（最小〜最大枠）を算出
-            const premMults = cfg.roulettePool.map(r => r.multPrem);
-            const stdMults = cfg.roulettePool.map(r => r.multStd);
-            const minPremMult = Math.min(...premMults);
-            const maxPremMult = Math.max(...premMults);
-            const minStdMult = Math.min(...stdMults);
-            const maxStdMult = Math.max(...stdMults);
-
-            const basePremCap = Math.max(100, premiumCap);
-            const baseStdCap = Math.max(500, standardCap);
-
-            const premMinCap = Math.max(50, Math.round((basePremCap * minPremMult) / 25) * 25);
-            const premMaxCap = Math.max(50, Math.round((basePremCap * maxPremMult) / 25) * 25);
-            const stdMinCap = Math.max(200, Math.round((baseStdCap * minStdMult) / 25) * 25);
-            const stdMaxCap = Math.max(200, Math.round((baseStdCap * maxStdMult) / 25) * 25);
-
-            return {
-                premium: { price: premiumPrice, cap: basePremCap, minCap: premMinCap, maxCap: premMaxCap },
-                standard: { price: standardPrice, cap: baseStdCap, minCap: stdMinCap, maxCap: stdMaxCap },
-                discount: { price: discountPrice, cap: discountCap, minCap: discountCap, maxCap: discountCap }
-            };
-        }
-
         // 仕入数量ボタン選択
         function setPurchase(qty) {
             selectedPurchaseQty = qty;
@@ -1482,7 +1453,6 @@
             const qPrem = Number(premInput.value);
             const qStd = Number(stdInput.value);
             const qDisc = Number(discInput.value);
-            const plannedTotalQty = qPrem + qStd + qDisc;
 
             // チャネル単価・粗利表示更新
             const avgCost = postPurchaseStock > 0
@@ -1592,7 +1562,7 @@
             } else {
                 cfMonitorEndEl.className = "text-blue-900 number-tabular";
                 cfSafetyBadgeEl.textContent = "✅ 資金安全圏";
-                cfSafetyBadgeEl.className = "text-emerald-700 font-extrabold";
+                cfSafetyBadgeEl.textContent = "text-emerald-700 font-extrabold";
             }
 
             // 試算UI反映
