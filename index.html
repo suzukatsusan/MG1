@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>経営道場｜食品卸売業 MG経営シミュレーション</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js (月次推移グラフ用) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* カスタムレンジスライダー */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #1e3a8a;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            border: 2px solid #ffffff;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .tab-active {
+            border-bottom: 3px solid #1e3a8a;
+            color: #1e3a8a;
+            font-weight: 700;
+        }
+        .number-tabular {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー＆リアルタイム経営指標バー -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700">
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500 text-slate-950 font-black px-2.5 py-0.5 rounded text-xs tracking-wider">経営道場</span>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight">食品卸売業 マネジメントゲーム</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="openHelpModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                        ルール・MQ会計ガイド
+                    </button>
+                    <button onclick="resetGameConfirm()" class="text-xs bg-slate-800 hover:bg-red-900/60 text-slate-300 hover:text-red-200 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                        最初からやり直す
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI ステータスバー -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2.5 text-xs sm:text-sm">
+                <div class="bg-slate-800/90 rounded-lg px-3 py-2 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px]">現在の期・月</div>
+                    <div class="font-extrabold text-base sm:text-lg text-amber-400 number-tabular">
+                        第1期 <span id="kpi-month">1</span>ヶ月目 <span class="text-xs font-normal text-slate-400">/ 12ヶ月</span>
+                    </div>
+                </div>
+                <div id="kpi-cash-box" class="bg-slate-800/90 rounded-lg px-3 py-2 border border-slate-700/80 transition-colors">
+                    <div class="text-slate-400 text-[11px] flex justify-between">
+                        <span>手許現金</span>
+                        <span id="kpi-cash-alert" class="hidden text-red-400 font-bold animate-pulse">資金注意</span>
+                    </div>
+                    <div class="font-extrabold text-base sm:text-lg text-emerald-400 number-tabular">
+                        <span id="kpi-cash">1,000</span><span class="text-xs font-normal ml-0.5">万円</span>
+                    </div>
+                </div>
+                <div class="bg-slate-800/90 rounded-lg px-3 py-2 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px]">棚卸在庫（数量）</div>
+                    <div class="font-extrabold text-base sm:text-lg text-sky-300 number-tabular">
+                        <span id="kpi-inventory-val">2,500</span><span class="text-xs font-normal ml-0.5">万円</span>
+                        <span class="text-xs font-normal text-slate-400 ml-1">(<span id="kpi-inventory-qty">3,125</span>c)</span>
+                    </div>
+                </div>
+                <div class="bg-slate-800/90 rounded-lg px-3 py-2 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px]">累計経常利益 (G)</div>
+                    <div id="kpi-profit" class="font-extrabold text-base sm:text-lg text-white number-tabular">
+                        0<span class="text-xs font-normal ml-0.5">万円</span>
+                    </div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-slate-800/90 rounded-lg px-3 py-2 border border-slate-700/80">
+                    <div class="text-slate-400 text-[11px]">自己資本（純資産）</div>
+                    <div class="font-extrabold text-base sm:text-lg text-indigo-300 number-tabular">
+                        <span id="kpi-equity">4,750</span><span class="text-xs font-normal ml-0.5">万円</span>
+                        <span class="text-[11px] font-normal text-slate-400 ml-1">(<span id="kpi-equity-ratio">100</span>%)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- 左カラム：意思決定＆在庫鮮度パネル（7カラム） -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- 市場環境＆師範からのアドバイスカード -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-800"></span>
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">今月の市場環境・競合動向</h2>
+                    </div>
+                    <span id="market-season-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                        通常期（需要：標準）
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3 text-xs">
+                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        <div class="text-slate-500">市場総需要（3社奪い合い）</div>
+                        <div class="font-bold text-slate-900 text-sm mt-0.5 number-tabular">約 <span id="market-demand">3,600</span> ケース</div>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        <div class="text-slate-500">ライバルA（老舗総合卸）</div>
+                        <div class="font-bold text-slate-900 text-sm mt-0.5 number-tabular">予想価格: <span id="rival-a-price">1.00</span>万円</div>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        <div class="text-slate-500">ライバルB（激安ディスカウント）</div>
+                        <div class="font-bold text-slate-900 text-sm mt-0.5 number-tabular">予想価格: <span id="rival-b-price">0.92</span>万円</div>
+                    </div>
+                </div>
+
+                <!-- 師範コメント -->
+                <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-3 flex items-start gap-3">
+                    <div class="bg-amber-600 text-white font-bold text-xs px-2 py-1 rounded shrink-0 mt-0.5">道場師範</div>
+                    <p id="mentor-message" class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                        期首は在庫が2,500万円（3,125ケース）と厚めにある。まずは古くなった在庫から売りさばきつつ、現金の回収サイト（当月50%・翌月50%）を意識して仕入量を調整せよ。
+                    </p>
+                </div>
+            </section>
+
+            <!-- 在庫の鮮度管理（FIFO：先入先出） -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                        <span>📦 棚卸在庫の鮮度内訳（先入先出・賞味期限3ヶ月）</span>
+                    </h2>
+                    <span class="text-xs text-slate-500">販売時は古い在庫から自動出荷</span>
+                </div>
+
+                <!-- 鮮度プログレスバー -->
+                <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden flex mb-3 border border-slate-200">
+                    <div id="bar-age-2" class="bg-red-500 h-full transition-all duration-300" style="width: 20%" title="今月末で期限切れ廃棄"></div>
+                    <div id="bar-age-1" class="bg-amber-400 h-full transition-all duration-300" style="width: 40%" title="来月末で期限切れ"></div>
+                    <div id="bar-age-0" class="bg-emerald-500 h-full transition-all duration-300" style="width: 40%" title="当月〜先月仕入の新鮮在庫"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-2">
+                        <div class="flex items-center gap-1.5 text-red-800 font-bold">
+                            <span class="w-2 h-2 rounded-full bg-red-500"></span>今月期限切れ(危険)
+                        </div>
+                        <div class="text-sm font-extrabold text-red-900 mt-0.5 number-tabular"><span id="inv-age-2">625</span> ケース</div>
+                        <div class="text-[11px] text-red-700">売れ残ると全額廃棄ロス</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-2">
+                        <div class="flex items-center gap-1.5 text-amber-800 font-bold">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>経過1ヶ月(注意)
+                        </div>
+                        <div class="text-sm font-extrabold text-amber-900 mt-0.5 number-tabular"><span id="inv-age-1">1,250</span> ケース</div>
+                        <div class="text-[11px] text-amber-700">来月が最終販売期限</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2">
+                        <div class="flex items-center gap-1.5 text-emerald-800 font-bold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>新鮮在庫(0ヶ月)
+                        </div>
+                        <div class="text-sm font-extrabold text-emerald-900 mt-0.5 number-tabular"><span id="inv-age-0">1,250</span> ケース</div>
+                        <div class="text-[11px] text-emerald-700">鮮度良好・余裕あり</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 毎月の意思決定コントロールパネル -->
+            <section id="decision-panel" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                    <h2 class="font-bold text-slate-900 text-base sm:text-lg">今月の経営意思決定</h2>
+                    <span class="text-xs font-semibold text-blue-800 bg-blue-50 px-2.5 py-1 rounded">
+                        現在の営業力Lv.<span id="stat-sales-power">1</span> / 倉庫上限 <span id="stat-max-stock">5,000</span>c
+                    </span>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- 1. 商品仕入（V） -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                        <div class="flex flex-wrap justify-between items-center gap-1 mb-2">
+                            <label class="font-bold text-sm text-slate-800">① 商品仕入数量（当月現金払い）</label>
+                            <span id="purchase-unit-badge" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                                仕入単価 V: 0.80万円/c
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5 mb-2">
+                            <button type="button" onclick="setPurchase(0)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="0">0c<br><span class="font-normal text-[10px]">仕入なし</span></button>
+                            <button type="button" onclick="setPurchase(500)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="500">500c<br><span class="font-normal text-[10px]">@0.80万</span></button>
+                            <button type="button" onclick="setPurchase(1000)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="1000">1,000c<br><span class="font-normal text-[10px]">@0.80万</span></button>
+                            <button type="button" onclick="setPurchase(1500)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="1500">1,500c<br><span class="font-normal text-[10px] text-emerald-700">@0.78万</span></button>
+                            <button type="button" onclick="setPurchase(2000)" class="purchase-btn py-2 rounded-lg text-xs font-bold border transition" data-val="2000">2,000c<br><span class="font-normal text-[10px] text-emerald-700">@0.76万</span></button>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-600">
+                            <span>仕入支払額（現金支出）：<strong id="preview-purchase-cost" class="text-slate-900 number-tabular">800万円</strong></span>
+                            <span>仕入後在庫合計：<strong id="preview-post-stock" class="text-slate-900 number-tabular">4,125c</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- 2. 販売戦略（P と Q） -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="font-bold text-sm text-slate-800">② 販売価格 (P) と 目標出荷数 (Q)</label>
+                            <span id="preview-margin-badge" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                1cあたり粗利 M: 0.20万円
+                            </span>
+                        </div>
+
+                        <!-- 販売単価スライダー -->
+                        <div class="mb-3">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">販売単価 (P)：<span class="text-slate-400">0.85万(薄利多売) 〜 1.15万(高付加価値)</span></span>
+                                <span class="font-extrabold text-sm text-blue-900 number-tabular"><span id="label-sell-price">1.00</span> 万円/ケース</span>
+                            </div>
+                            <input type="range" id="input-sell-price" min="0.85" max="1.15" step="0.01" value="1.00" oninput="updatePreview()" class="w-full">
+                        </div>
+
+                        <!-- 出荷目標数量スライダー -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">出荷上限数量 (Q目標)：<span class="text-slate-400">※在庫以上は売れません</span></span>
+                                <span class="font-extrabold text-sm text-blue-900 number-tabular"><span id="label-sell-qty">1,300</span> ケース</span>
+                            </div>
+                            <input type="range" id="input-sell-qty" min="500" max="3000" step="50" value="1300" oninput="updatePreview()" class="w-full">
+                        </div>
+
+                        <div class="mt-2 pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
+                            <span class="text-slate-600">AI市場予測（競合との価格・営業力比較）：</span>
+                            <span id="preview-demand-forecast" class="font-bold text-blue-800">完売見込み（競争力：標準）</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. 戦略投資（F4）＆ 4. 財務アクション -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- 戦略投資 -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                            <label class="font-bold text-sm text-slate-800 block mb-2">③ 戦略投資（F4・任意）</label>
+                            <select id="input-investment" onchange="updatePreview()" class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2.5 font-medium text-slate-800 focus:outline-none focus:border-blue-800">
+                                <option value="none">今月は投資しない（0万円）</option>
+                                <option value="promo">特売プロモーション（単発50万円 / 当月販売力大幅UP）</option>
+                                <option value="sales">営業マン採用（固定費+20万/月 / 永続的に販売力UP）</option>
+                                <option value="logistics">倉庫・物流改善（固定費+15万/月 / 在庫上限+1,500c）</option>
+                            </select>
+                            <p id="investment-desc" class="text-[11px] text-slate-500 mt-1.5 leading-snug">
+                                固定費を増やさず現状維持で利益を最大化します。
+                            </p>
+                        </div>
+
+                        <!-- 財務アクション -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                            <label class="font-bold text-sm text-slate-800 block mb-2">④ 財務・資金繰り（短期借入）</label>
+                            <select id="input-finance" onchange="updatePreview()" class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2.5 font-medium text-slate-800 focus:outline-none focus:border-blue-800">
+                                <option value="0">借入・返済なし（現在借入: 0万円）</option>
+                                <option value="500">短期借入 +500万円（月利0.5%）</option>
+                                <option value="1000">短期借入 +1,000万円（月利0.5%）</option>
+                                <option value="-500" id="opt-repay-500" disabled>借入返済 -500万円</option>
+                            </select>
+                            <p class="text-[11px] text-slate-500 mt-1.5 leading-snug">
+                                現金が0万円を下回ると<strong>黒字でも即倒産</strong>となります。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 実行前リアルタイム試算ボックス -->
+                    <div class="bg-blue-950 text-white rounded-xl p-4 shadow-inner">
+                        <div class="text-xs text-blue-200 font-bold mb-2 flex justify-between items-center">
+                            <span>📊 今月の予想着地シミュレーション（目標通り売れた場合）</span>
+                            <span id="sim-cash-warning" class="hidden bg-red-500 text-white px-2 py-0.5 rounded text-[11px] animate-bounce">
+                                ⚠️ 現金不足（倒産）の危険あり！
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center border-t border-blue-800/80 pt-2.5">
+                            <div>
+                                <div class="text-[11px] text-blue-300">予想限界利益 (MQ)</div>
+                                <div id="sim-mq" class="text-sm sm:text-base font-extrabold text-emerald-400 number-tabular">+260万円</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-blue-300">予想経常利益 (G)</div>
+                                <div id="sim-profit" class="text-sm sm:text-base font-extrabold text-white number-tabular">+30万円</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-blue-300">月末予想手許現金</div>
+                                <div id="sim-end-cash" class="text-sm sm:text-base font-extrabold text-amber-300 number-tabular">1,870万円</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ターン実行ボタン -->
+                    <button id="btn-execute-turn" onclick="executeTurn()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-base rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>この意思決定で <span id="btn-month-label">1</span>ヶ月目の営業を実行する</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 右カラム：MQ会計ボックス・財務諸表・推移グラフ（5カラム） -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+
+            <!-- リアルタイムMQ会計（ストラック図風） -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base">📐 累計 MQ会計マトリックス（ストラック図）</h2>
+                    <span class="text-[11px] text-slate-500">単位：万円</span>
+                </div>
+
+                <!-- ストラック図ビジュアル -->
+                <div class="grid grid-cols-2 gap-2 h-44 text-white font-bold text-xs select-none">
+                    <!-- 左側：PQ（売上高） -->
+                    <div class="bg-blue-800 rounded-lg p-3 flex flex-col justify-between shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <span class="text-blue-200 text-xs">PQ（売上高）</span>
+                            <span class="bg-blue-900/80 px-1.5 py-0.5 rounded text-[10px]">P×Q</span>
+                        </div>
+                        <div class="text-right">
+                            <div id="mq-pq" class="text-xl sm:text-2xl font-black number-tabular">0</div>
+                            <div class="text-[11px] text-blue-200 font-normal">販売数: <span id="mq-q">0</span>c</div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：VQ（変動費）＋ MQ（限界利益） -->
+                    <div class="flex flex-col gap-2 h-full">
+                        <!-- VQ -->
+                        <div class="bg-slate-600 rounded-lg p-2.5 flex flex-col justify-between flex-1">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-200 text-[11px]">VQ（売上原価）</span>
+                                <span id="mq-vq" class="text-sm sm:text-base font-extrabold number-tabular">0</span>
+                            </div>
+                        </div>
+                        <!-- MQ（内訳：F と G） -->
+                        <div class="bg-emerald-600 rounded-lg p-2.5 flex flex-col justify-between flex-[1.3]">
+                            <div class="flex justify-between items-center border-b border-emerald-500/60 pb-1">
+                                <span class="text-emerald-100 text-[11px]">MQ（限界利益）</span>
+                                <span id="mq-mq" class="text-sm sm:text-base font-extrabold number-tabular">0</span>
+                            </div>
+                            <div class="flex justify-between items-center text-[11px] pt-1">
+                                <span class="text-amber-200">F(固定費): <strong id="mq-f" class="number-tabular">0</strong></span>
+                                <span class="text-white">G(利益): <strong id="mq-g" class="number-tabular">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MQ比率インジケーター -->
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 text-center text-xs">
+                    <div>
+                        <span class="text-slate-500 block text-[11px]">限界利益率 (M/P)</span>
+                        <strong id="mq-m-ratio" class="text-slate-800 text-sm number-tabular">0.0%</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-[11px]">損益分岐点比率 (F/MQ)</span>
+                        <strong id="mq-f-ratio" class="text-slate-800 text-sm number-tabular">-</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-[11px]">廃棄特別損失累計</span>
+                        <strong id="mq-waste-loss" class="text-red-600 text-sm number-tabular">0万円</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- タブ切り替え：月次推移グラフ / 貸借対照表(B/S)・履歴 -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 flex-1 flex flex-col">
+                <div class="flex border-b border-slate-200 mb-3 text-xs sm:text-sm">
+                    <button id="tab-btn-chart" onclick="switchTab('chart')" class="pb-2.5 px-3 tab-active transition cursor-pointer">
+                        📈 現金・利益推移
+                    </button>
+                    <button id="tab-btn-bs" onclick="switchTab('bs')" class="pb-2.5 px-3 text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                        ⚖️ 貸借対照表 (B/S)
+                    </button>
+                    <button id="tab-btn-log" onclick="switchTab('log')" class="pb-2.5 px-3 text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                        📝 月次履歴
+                    </button>
+                </div>
+
+                <!-- タブ1：推移グラフ -->
+                <div id="tab-content-chart" class="flex-1 flex flex-col justify-center min-h-[220px]">
+                    <canvas id="financeChart"></canvas>
+                </div>
+
+                <!-- タブ2：貸借対照表（B/S） -->
+                <div id="tab-content-bs" class="hidden text-xs space-y-3">
+                    <div class="text-slate-500 flex justify-between">
+                        <span>現在の財政状態（単位：万円）</span>
+                        <span>資産合計 ＝ 負債・純資産合計</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- 資産の部 -->
+                        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-2">
+                            <div class="font-bold text-slate-700 border-b border-slate-200 pb-1">【資産の部】</div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">手許現金</span>
+                                <span id="bs-cash" class="font-bold number-tabular">1,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">売掛金(翌月入金)</span>
+                                <span id="bs-ar" class="font-bold number-tabular">1,250</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600">棚卸資産(在庫)</span>
+                                <span id="bs-inv" class="font-bold number-tabular">2,500</span>
+                            </div>
+                            <div class="flex justify-between pt-2 border-t border-slate-300 font-extrabold text-blue-900">
+                                <span>資産合計</span>
+                                <span id="bs-total-assets" class="number-tabular">4,750</span>
+                            </div>
+                        </div>
+
+                        <!-- 負債・純資産の部 -->
+                        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-2 flex flex-col justify-between">
+                            <div class="space-y-2">
+                                <div class="font-bold text-slate-700 border-b border-slate-200 pb-1">【負債・純資産】</div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">短期借入金</span>
+                                    <span id="bs-debt" class="font-bold text-red-600 number-tabular">0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">期首自己資本</span>
+                                    <span class="font-bold number-tabular">4,750</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">当期累計損益</span>
+                                    <span id="bs-retained" class="font-bold number-tabular">0</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between pt-2 border-t border-slate-300 font-extrabold text-blue-900">
+                                <span>負債純資産合計</span>
+                                <span id="bs-total-liab-eq" class="number-tabular">4,750</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- タブ3：月次履歴ログ -->
+                <div id="tab-content-log" class="hidden max-h-[240px] overflow-y-auto space-y-2 text-xs pr-1">
+                    <div id="history-log-list" class="space-y-2 text-slate-600">
+                        <p class="text-slate-400 text-center py-6">まだ営業履歴がありません。左のパネルから1ヶ月目の意思決定を実行してください。</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 月次決算結果モーダル（毎ターン終了時に表示） -->
+    <div id="turn-result-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex justify-between items-center">
+                <h3 class="font-bold text-base"><span id="modal-turn-month">1</span>ヶ月目 営業結果レポート</h3>
+                <span id="modal-turn-badge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950">黒字達成</span>
+            </div>
+            <div class="p-5 space-y-4 text-sm">
+                <!-- 販売結果 -->
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">市場販売結果（目標 <span id="res-target-q">0</span>c に対し）</span>
+                        <span class="font-extrabold text-slate-900 text-sm number-tabular">販売 <span id="res-actual-q">0</span> ケース（単価 <span id="res-price">1.00</span>万）</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">売上高 (PQ) / 限界利益 (MQ)</span>
+                        <span class="font-bold text-blue-900 number-tabular"><span id="res-pq">0</span>万円 / <span id="res-mq" class="text-emerald-700">+0</span>万円</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">当月固定費・金利 (F)</span>
+                        <span class="font-bold text-slate-700 number-tabular">-<span id="res-f">230</span>万円</span>
+                    </div>
+                    <div id="res-waste-row" class="flex justify-between text-red-600 font-bold hidden">
+                        <span>⚠️ 賞味期限切れ廃棄ロス（特別損失）</span>
+                        <span class="number-tabular">-<span id="res-waste">0</span>万円 (<span id="res-waste-qty">0</span>c)</span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t border-slate-300 font-extrabold text-sm">
+                        <span>当月経常利益 (G)</span>
+                        <span id="res-profit" class="number-tabular">+0万円</span>
+                    </div>
+                </div>
+
+                <!-- キャッシュフローの動き -->
+                <div class="bg-blue-50/70 rounded-xl p-3.5 border border-blue-200 space-y-1 text-xs">
+                    <div class="font-bold text-blue-950 mb-1">💰 今月の現金収支（キャッシュフロー）</div>
+                    <div class="flex justify-between text-slate-700">
+                        <span>現金収入（前月売掛回収＋当月売上50%＋借入）</span>
+                        <span class="font-bold text-emerald-700 number-tabular">+<span id="res-cash-in">0</span>万円</span>
+                    </div>
+                    <div class="flex justify-between text-slate-700">
+                        <span>現金支出（当月仕入＋固定費＋投資・返済）</span>
+                        <span class="font-bold text-red-600 number-tabular">-<span id="res-cash-out">0</span>万円</span>
+                    </div>
+                    <div class="flex justify-between pt-1.5 border-t border-blue-200 font-extrabold text-blue-950 text-sm">
+                        <span>月末 手許現金残高</span>
+                        <span id="res-end-cash" class="number-tabular">1,000万円</span>
+                    </div>
+                </div>
+
+                <!-- 師範からのワンポイント講評 -->
+                <div class="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3 text-slate-800">
+                    <strong class="text-amber-800 block mb-0.5">【師範の目】</strong>
+                    <span id="res-feedback">解説テキスト</span>
+                </div>
+
+                <button onclick="closeTurnModal()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl transition cursor-pointer">
+                    次の月へ進む
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最終決算・ゲームオーバーモーダル -->
+    <div id="final-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div id="final-header" class="bg-slate-900 text-white p-6 text-center">
+                <div id="final-subtitle" class="text-xs font-bold tracking-widest text-amber-400 uppercase mb-1">第1期 年次決算報告</div>
+                <h2 id="final-title" class="text-2xl sm:text-3xl font-black">経営ランク：S（名経営者）</h2>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">最終自己資本</div>
+                        <div id="final-equity" class="text-base font-black text-blue-900 number-tabular">5,200万円</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">年間累計利益(G)</div>
+                        <div id="final-profit" class="text-base font-black text-emerald-700 number-tabular">+450万円</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">期末手許現金</div>
+                        <div id="final-cash" class="text-base font-black text-slate-800 number-tabular">1,500万円</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">年間廃棄ロス</div>
+                        <div id="final-waste" class="text-base font-black text-red-600 number-tabular">0万円</div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                    <div class="font-bold text-amber-900 mb-1">道場師範からの総括講評</div>
+                    <p id="final-review">総括コメント</p>
+                </div>
+
+                <button onclick="resetGame()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl shadow-md transition cursor-pointer">
+                    新しい期（第1ヶ月目）に再挑戦する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ルールガイドモーダル -->
+    <div id="help-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <h3 class="font-bold text-lg text-slate-900">経営道場（食品卸売編）ルール解説</h3>
+                <button onclick="closeHelpModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <div>
+                    <h4 class="font-bold text-blue-900">1. MQ会計の基本公式</h4>
+                    <p>利益 <strong>G ＝ MQ（限界利益）－ F（固定費）</strong> で決まります。限界利益 MQ は「1個あたりの粗利 M（販売単価P － 仕入単価V）× 販売数量 Q」です。値下げしすぎると Q が増えても MQ が減るため注意が必要です。</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-blue-900">2. 食品卸売特有の「資金サイト」と黒字倒産</h4>
+                    <p>売上の<strong>50%は当月現金入金、残り50%は翌月入金（売掛金）</strong>になります。一方、仕入や固定費は当月現金払いです。利益が出ていても在庫を買いすぎると現金が尽き、手許現金が0万円を下回った時点で<strong>黒字倒産（ゲームオーバー）</strong>となります。</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-blue-900">3. 先入先出（FIFO）と賞味期限廃棄ロス</h4>
+                    <p>在庫は古いものから優先して出荷されます。仕入れてから<strong>3ヶ月経過しても売れ残った在庫は賞味期限切れとなり、全額が特別損失として廃棄</strong>されます。</p>
+                </div>
+            </div>
+            <button onclick="closeHelpModal()" class="w-full py-2.5 bg-slate-800 text-white font-bold rounded-xl text-sm">閉じる</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // ゲーム状態管理（初期値：食品卸売業モデル）
+        // ==========================================
+        let state = {};
+        let selectedPurchaseQty = 1000;
+        let financeChart = null;
+
+        // 季節変動と競合データ（1〜12ヶ月）
+        const monthlyMarketConfig = [
+            { month: 1, label: "1月（新春・通常期）", demand: 3600, rivalA: 1.00, rivalB: 0.92 },
+            { month: 2, label: "2月（閑散期・寒波）", demand: 3100, rivalA: 0.98, rivalB: 0.89 },
+            { month: 3, label: "3月（年度末需要）", demand: 4000, rivalA: 1.02, rivalB: 0.93 },
+            { month: 4, label: "4月（新生活シーズン）", demand: 3700, rivalA: 1.00, rivalB: 0.92 },
+            { month: 5, label: "5月（連休行楽需要）", demand: 3900, rivalA: 1.01, rivalB: 0.93 },
+            { month: 6, label: "6月（梅雨・やや停滞）", demand: 3300, rivalA: 0.98, rivalB: 0.90 },
+            { month: 7, label: "7月（夏場・飲料食品増）", demand: 4200, rivalA: 1.03, rivalB: 0.94 },
+            { month: 8, label: "8月（お盆・最盛期）", demand: 4400, rivalA: 1.04, rivalB: 0.95 },
+            { month: 9, label: "9月（残暑・端境期）", demand: 3400, rivalA: 0.99, rivalB: 0.90 },
+            { month: 10, label: "10月（秋の食欲シーズン）", demand: 3800, rivalA: 1.00, rivalB: 0.92 },
+            { month: 11, label: "11月（鍋物・年末準備）", demand: 4100, rivalA: 1.02, rivalB: 0.93 },
+            { month: 12, label: "12月（歳末最大商戦）", demand: 4800, rivalA: 1.05, rivalB: 0.96 }
+        ];
+
+        function initGameState() {
+            state = {
+                month: 1,
+                cash: 1000,          // 手許現金 1,000万円
+                accountsReceivable: 1250, // 期首売掛金 1,250万円（前月売上分）
+                // 在庫ロット管理（FIFO用：age 2=今月末期限切れ, age 1=来月末期限切れ, age 0=新鮮）
+                // 合計 3,125ケース × 0.80万円 = 2,500万円
+                inventory: [
+                    { qty: 625, unitCost: 0.80, age: 2 },
+                    { qty: 1250, unitCost: 0.80, age: 1 },
+                    { qty: 1250, unitCost: 0.80, age: 0 }
+                ],
+                debt: 0,             // 短期借入金
+                initialEquity: 4750, // 期首自己資本 4,750万円
+                baseFixedCost: 230,  // 月額固定費 230万円
+                salesPower: 1,       // 営業力レベル（1〜5）
+                maxStockCapacity: 5000, // 倉庫保管上限ケース数
+                // 累計MQ会計データ
+                cumPQ: 0,
+                cumVQ: 0,
+                cumMQ: 0,
+                cumF: 0,
+                cumWasteLoss: 0,
+                cumProfit: 0,
+                cumSoldQty: 0,
+                // グラフ・履歴用配列
+                history: {
+                    labels: ["期首"],
+                    cash: [1000],
+                    profit: [0],
+                    equity: [4750]
+                },
+                logs: []
+            };
+            selectedPurchaseQty = 1000;
+        }
+
+        // 仕入数量に応じた単価（ボリュームディスカウント）
+        function getPurchaseUnitCost(qty) {
+            if (qty >= 2000) return 0.76;
+            if (qty >= 1500) return 0.78;
+            return 0.80;
+        }
+
+        // 在庫の総数量と総金額を取得
+        function getInventorySummary() {
+            let totalQty = 0;
+            let totalVal = 0;
+            let age0 = 0, age1 = 0, age2 = 0;
+
+            state.inventory.forEach(lot => {
+                totalQty += lot.qty;
+                totalVal += lot.qty * lot.unitCost;
+                if (lot.age === 0) age0 += lot.qty;
+                if (lot.age === 1) age1 += lot.qty;
+                if (lot.age === 2) age2 += lot.qty;
+            });
+
+            return {
+                totalQty: Math.round(totalQty),
+                totalVal: Math.round(totalVal),
+                age0,
+                age1,
+                age2
+            };
+        }
+
+        // 仕入ボタン選択
+        function setPurchase(qty) {
+            selectedPurchaseQty = qty;
+            document.querySelectorAll('.purchase-btn').forEach(btn => {
+                const val = parseInt(btn.dataset.val);
+                if (val === qty) {
+                    btn.classList.add('bg-blue-900', 'text-white', 'border-blue-900');
+                    btn.classList.remove('bg-white', 'text-slate-800', 'border-slate-300');
+                } else {
+                    btn.classList.remove('bg-blue-900', 'text-white', 'border-blue-900');
+                    btn.classList.add('bg-white', 'text-slate-800', 'border-slate-300');
+                }
+            });
+            updatePreview();
+        }
+
+        // 市場競争ロジック（プレイヤーの販売可能上限を算出）
+        function calculateMarketSalesCap(price, isPromo, salesPower) {
+            const market = monthlyMarketConfig[state.month - 1];
+            // プレイヤーの魅力度スコア（価格が安いほど高く、営業力・プロモで加点）
+            const priceDiff = market.rivalA - price; // 基準1.00万との差
+            let attractiveness = 1.0 + (priceDiff * 4.5) + ((salesPower - 1) * 0.18);
+            if (isPromo) attractiveness += 0.35;
+            attractiveness = Math.max(0.25, attractiveness);
+
+            const rivalAScore = 1.0;
+            const rivalBScore = 1.0 + ((market.rivalA - market.rivalB) * 3.8);
+
+            const totalScore = attractiveness + rivalAScore + rivalBScore;
+            const playerShare = attractiveness / totalScore;
+
+            return Math.round(market.demand * playerShare);
+        }
+
+        // リアルタイムUI＆プレビュー更新
+        function updatePreview() {
+            const inv = getInventorySummary();
+            const unitCost = getPurchaseUnitCost(selectedPurchaseQty);
+            const purchaseCost = Math.round(selectedPurchaseQty * unitCost);
+            const postPurchaseStock = inv.totalQty + selectedPurchaseQty;
+
+            // 仕入表示更新
+            document.getElementById('purchase-unit-badge').textContent = `仕入単価 V: ${unitCost.toFixed(2)}万円/c`;
+            document.getElementById('preview-purchase-cost').textContent = `${purchaseCost.toLocaleString()}万円`;
+            const postStockEl = document.getElementById('preview-post-stock');
+            postStockEl.textContent = `${postPurchaseStock.toLocaleString()}c`;
+            if (postPurchaseStock > state.maxStockCapacity) {
+                postStockEl.classList.add('text-red-600');
+                postStockEl.textContent += ` (上限${state.maxStockCapacity}c超過!)`;
+            } else {
+                postStockEl.classList.remove('text-red-600');
+            }
+
+            // 販売スライダー値取得
+            const sellPrice = parseFloat(document.getElementById('input-sell-price').value);
+            const targetQty = parseInt(document.getElementById('input-sell-qty').value);
+            document.getElementById('label-sell-price').textContent = sellPrice.toFixed(2);
+            document.getElementById('label-sell-qty').textContent = targetQty.toLocaleString();
+
+            // 平均原価ベースの概算粗利M
+            const avgCost = inv.totalQty > 0 ? (inv.totalVal / inv.totalQty) : unitCost;
+            const estMargin = sellPrice - avgCost;
+            const marginBadge = document.getElementById('preview-margin-badge');
+            marginBadge.textContent = `1cあたり概算粗利 M: ${estMargin.toFixed(2)}万円`;
+            if (estMargin < 0.12) {
+                marginBadge.className = "text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
+            } else {
+                marginBadge.className = "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+            }
+
+            // 投資・財務アクション取得
+            const invChoice = document.getElementById('input-investment').value;
+            const finChoice = parseInt(document.getElementById('input-finance').value);
+
+            let extraFixed = 0;
+            let oneTimeCost = 0;
+            let isPromo = false;
+            let tempSalesPower = state.salesPower;
+            const invDescEl = document.getElementById('investment-desc');
+
+            if (invChoice === 'promo') {
+                oneTimeCost = 50;
+                isPromo = true;
+                invDescEl.textContent = "当月のみ50万円を投じ、店頭販促・特売で一気にシェアを奪います。";
+            } else if (invChoice === 'sales') {
+                extraFixed = 20;
+                tempSalesPower += 1;
+                invDescEl.textContent = "営業マンを1名増員。今月以降ずっと固定費+20万/月、販売力が永続UPします。";
+            } else if (invChoice === 'logistics') {
+                extraFixed = 15;
+                invDescEl.textContent = "倉庫体制を強化。今月以降ずっと固定費+15万/月、保管上限が+1,500c拡大します。";
+            } else {
+                invDescEl.textContent = "固定費を増やさず現状維持で利益を最大化します。";
+            }
+
+            // 市場需要予測テキスト
+            const marketCap = calculateMarketSalesCap(sellPrice, isPromo, tempSalesPower);
+            const forecastEl = document.getElementById('preview-demand-forecast');
+            if (targetQty > postPurchaseStock) {
+                forecastEl.textContent = `在庫不足（最大 ${postPurchaseStock.toLocaleString()}c までしか売れません）`;
+                forecastEl.className = "font-bold text-amber-700";
+            } else if (marketCap >= targetQty) {
+                forecastEl.textContent = `完売見込み（市場獲得枠：約${marketCap.toLocaleString()}c）`;
+                forecastEl.className = "font-bold text-emerald-700";
+            } else {
+                forecastEl.textContent = `価格競争で売れ残り懸念（獲得枠：約${marketCap.toLocaleString()}c）`;
+                forecastEl.className = "font-bold text-red-600";
+            }
+
+            // 目標通り売れた場合の試算シミュレーション
+            const simSellQty = Math.min(targetQty, postPurchaseStock);
+            const simPQ = Math.round(simSellQty * sellPrice);
+            const simVQ = Math.round(simSellQty * avgCost);
+            const simMQ = simPQ - simVQ;
+
+            const currentDebt = Math.max(0, state.debt + finChoice);
+            const interest = Math.round(currentDebt * 0.005);
+            const simF = state.baseFixedCost + extraFixed + oneTimeCost + interest;
+            const simProfit = simMQ - simF;
+
+            // キャッシュフロー試算（期首現金 + 売掛回収 + 当月売上50% + 財務変動 - 仕入 - 固定費）
+            const cashIn = state.accountsReceivable + Math.round(simPQ * 0.5) + (finChoice > 0 ? finChoice : 0);
+            const cashOut = purchaseCost + simF + (finChoice < 0 ? Math.abs(finChoice) : 0);
+            const simEndCash = state.cash + cashIn - cashOut;
+
+            document.getElementById('sim-mq').textContent = `${simMQ >= 0 ? '+' : ''}${simMQ.toLocaleString()}万円`;
+            document.getElementById('sim-profit').textContent = `${simProfit >= 0 ? '+' : ''}${simProfit.toLocaleString()}万円`;
+            const endCashEl = document.getElementById('sim-end-cash');
+            endCashEl.textContent = `${simEndCash.toLocaleString()}万円`;
+
+            const warnEl = document.getElementById('sim-cash-warning');
+            if (simEndCash < 0) {
+                endCashEl.className = "text-sm sm:text-base font-extrabold text-red-400 number-tabular";
+                warnEl.classList.remove('hidden');
+            } else {
+                endCashEl.className = "text-sm sm:text-base font-extrabold text-amber-300 number-tabular";
+                warnEl.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // ターン実行処理（1ヶ月分の営業・決算処理）
+        // ==========================================
+        function executeTurn() {
+            const inv = getInventorySummary();
+            const invChoice = document.getElementById('input-investment').value;
+            const finChoice = parseInt(document.getElementById('input-finance').value);
+            const sellPrice = parseFloat(document.getElementById('input-sell-price').value);
+            const targetQty = parseInt(document.getElementById('input-sell-qty').value);
+
+            // 倉庫容量チェック
+            const newCapacity = state.maxStockCapacity + (invChoice === 'logistics' ? 1500 : 0);
+            if (inv.totalQty + selectedPurchaseQty > newCapacity) {
+                showToast(`倉庫の保管上限（${newCapacity.toLocaleString()}ケース）を超える仕入はできません。仕入数を減らすか物流改善を行ってください。`);
+                return;
+            }
+
+            // 1. 戦略投資の反映
+            let oneTimeCost = 0;
+            let isPromo = false;
+            if (invChoice === 'promo') {
+                oneTimeCost = 50;
+                isPromo = true;
+            } else if (invChoice === 'sales') {
+                state.baseFixedCost += 20;
+                state.salesPower += 1;
+            } else if (invChoice === 'logistics') {
+                state.baseFixedCost += 15;
+                state.maxStockCapacity += 1500;
+            }
+
+            // 2. 仕入処理（新しいロット age:0 を追加）
+            const unitCost = getPurchaseUnitCost(selectedPurchaseQty);
+            const purchaseCost = Math.round(selectedPurchaseQty * unitCost);
+            if (selectedPurchaseQty > 0) {
+                state.inventory.push({
+                    qty: selectedPurchaseQty,
+                    unitCost: unitCost,
+                    age: 0
+                });
+            }
+
+            // 3. 市場販売処理（先入先出 FIFO：ageが大きい順＝古い順に並べ替えて出荷）
+            state.inventory.sort((a, b) => b.age - a.age);
+
+            const marketCap = calculateMarketSalesCap(sellPrice, isPromo, state.salesPower);
+            // わずかな市場ランダム揺らぎ（±5%）
+            const randomFactor = 0.95 + (Math.random() * 0.10);
+            const actualMarketLimit = Math.round(marketCap * randomFactor);
+
+            const totalAvailableQty = state.inventory.reduce((sum, lot) => sum + lot.qty, 0);
+            const actualSoldQty = Math.min(targetQty, actualMarketLimit, totalAvailableQty);
+
+            let remainingToSell = actualSoldQty;
+            let actualVQ = 0;
+
+            for (let i = 0; i < state.inventory.length; i++) {
+                if (remainingToSell <= 0) break;
+                const lot = state.inventory[i];
+                const take = Math.min(lot.qty, remainingToSell);
+                actualVQ += take * lot.unitCost;
+                lot.qty -= take;
+                remainingToSell -= take;
+            }
+            actualVQ = Math.round(actualVQ);
+            const actualPQ = Math.round(actualSoldQty * sellPrice);
+            const actualMQ = actualPQ - actualVQ;
+
+            // 4. 在庫の加齢と賞味期限切れ（age >= 2 で売れ残ったロットを廃棄ロス計上）
+            let wasteLoss = 0;
+            let wasteQty = 0;
+            const nextInventory = [];
+
+            state.inventory.forEach(lot => {
+                if (lot.qty > 0) {
+                    if (lot.age >= 2) {
+                        // 3ヶ月経過により廃棄
+                        wasteQty += lot.qty;
+                        wasteLoss += lot.qty * lot.unitCost;
+                    } else {
+                        nextInventory.push({
+                            qty: lot.qty,
+                            unitCost: lot.unitCost,
+                            age: lot.age + 1
+                        });
+                    }
+                }
+            });
+            wasteLoss = Math.round(wasteLoss);
+            state.inventory = nextInventory;
+
+            // 5. 財務・金利・固定費計算
+            if (finChoice > 0) {
+                state.debt += finChoice;
+            } else if (finChoice < 0) {
+                state.debt = Math.max(0, state.debt + finChoice);
+            }
+            const interest = Math.round(state.debt * 0.005);
+            const totalFixedCost = state.baseFixedCost + oneTimeCost + interest;
+
+            // 当月経常利益 G（廃棄ロスも特別損失として利益から控除）
+            const monthlyProfit = actualMQ - totalFixedCost - wasteLoss;
+
+            // 6. キャッシュフロー（資金繰り）計算
+            // 収入：前月売掛金100%回収 ＋ 当月売上50%現金入金 ＋ 新規借入
+            const cashFromAR = state.accountsReceivable;
+            const cashFromSales = Math.round(actualPQ * 0.5);
+            const newAR = actualPQ - cashFromSales; // 残り50%は翌月売掛金へ
+            const cashBorrow = finChoice > 0 ? finChoice : 0;
+            const totalCashIn = cashFromAR + cashFromSales + cashBorrow;
+
+            // 支出：当月仕入 ＋ 固定費・投資・金利 ＋ 借入返済
+            const cashRepay = finChoice < 0 ? Math.abs(finChoice) : 0;
+            const totalCashOut = purchaseCost + totalFixedCost + cashRepay;
+
+            state.cash = state.cash + totalCashIn - totalCashOut;
+            state.accountsReceivable = newAR;
+
+            // 7. 累計値更新
+            state.cumPQ += actualPQ;
+            state.cumVQ += actualVQ;
+            state.cumMQ += actualMQ;
+            state.cumF += (totalFixedCost + wasteLoss);
+            state.cumWasteLoss += wasteLoss;
+            state.cumProfit += monthlyProfit;
+            state.cumSoldQty += actualSoldQty;
+
+            const currentEquity = state.initialEquity + state.cumProfit;
+
+            // グラフ・履歴記録
+            state.history.labels.push(`${state.month}月`);
+            state.history.cash.push(state.cash);
+            state.history.profit.push(state.cumProfit);
+            state.history.equity.push(currentEquity);
+
+            state.logs.unshift({
+                month: state.month,
+                soldQty: actualSoldQty,
+                price: sellPrice,
+                pq: actualPQ,
+                mq: actualMQ,
+                profit: monthlyProfit,
+                wasteLoss: wasteLoss,
+                endCash: state.cash
+            });
+
+            // 8. 結果モーダル表示
+            showTurnResultModal({
+                month: state.month,
+                targetQty,
+                actualSoldQty,
+                sellPrice,
+                actualPQ,
+                actualMQ,
+                totalFixedCost,
+                wasteLoss,
+                wasteQty,
+                monthlyProfit,
+                totalCashIn,
+                totalCashOut,
+                endCash: state.cash,
+                actualMarketLimit
+            });
+
+            // 投資・財務セレクトをリセット
+            document.getElementById('input-investment').value = 'none';
+            document.getElementById('input-finance').value = '0';
+
+            renderAll();
+        }
+
+        // 月次結果モーダル表示とフィードバック生成
+        function showTurnResultModal(res) {
+            document.getElementById('modal-turn-month').textContent = res.month;
+            const badge = document.getElementById('modal-turn-badge');
+            if (res.endCash < 0) {
+                badge.textContent = "資金ショート（倒産）";
+                badge.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-red-600 text-white";
+            } else if (res.monthlyProfit >= 0) {
+                badge.textContent = "単月黒字";
+                badge.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950";
+            } else {
+                badge.textContent = "単月赤字";
+                badge.className = "text-xs font-bold px-2.5 py-0.5 rounded bg-amber-400 text-slate-950";
+            }
+
+            document.getElementById('res-target-q').textContent = res.targetQty.toLocaleString();
+            document.getElementById('res-actual-q').textContent = res.actualSoldQty.toLocaleString();
+            document.getElementById('res-price').textContent = res.sellPrice.toFixed(2);
+            document.getElementById('res-pq').textContent = res.actualPQ.toLocaleString();
+            document.getElementById('res-mq').textContent = `${res.actualMQ >= 0 ? '+' : ''}${res.actualMQ.toLocaleString()}`;
+            document.getElementById('res-f').textContent = res.totalFixedCost.toLocaleString();
+
+            const wasteRow = document.getElementById('res-waste-row');
+            if (res.wasteLoss > 0) {
+                wasteRow.classList.remove('hidden');
+                document.getElementById('res-waste').textContent = res.wasteLoss.toLocaleString();
+                document.getElementById('res-waste-qty').textContent = res.wasteQty.toLocaleString();
+            } else {
+                wasteRow.classList.add('hidden');
+            }
+
+            const profitEl = document.getElementById('res-profit');
+            profitEl.textContent = `${res.monthlyProfit >= 0 ? '+' : ''}${res.monthlyProfit.toLocaleString()}万円`;
+            profitEl.className = `number-tabular ${res.monthlyProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`;
+
+            document.getElementById('res-cash-in').textContent = res.totalCashIn.toLocaleString();
+            document.getElementById('res-cash-out').textContent = res.totalCashOut.toLocaleString();
+            const endCashEl = document.getElementById('res-end-cash');
+            endCashEl.textContent = `${res.endCash.toLocaleString()}万円`;
+            endCashEl.className = `number-tabular ${res.endCash < 0 ? 'text-red-600' : 'text-blue-950'}`;
+
+            // 師範の分析フィードバック
+            let feedback = "";
+            if (res.endCash < 0) {
+                feedback = "帳簿上の利益に関わらず、手許現金が底をついた（黒字倒産）。仕入の現金払いと売上回収のタイムラグを読み誤ったな。";
+            } else if (res.wasteLoss > 0) {
+                feedback = `賞味期限切れで${res.wasteQty}ケース（${res.wasteLoss}万円）を廃棄してしまった！食品卸において在庫の滞留は利益を一瞬で吹き飛ばすぞ。`;
+            } else if (res.actualSoldQty < res.targetQty && res.actualMarketLimit < res.targetQty) {
+                feedback = "ライバルとの価格・営業力競争に負け、目標数量を売り切れなかった。価格を下げるか営業力を強化してシェアを奪い返せ。";
+            } else if (res.sellPrice <= 0.90 && res.monthlyProfit < 20) {
+                feedback = "安売りで数量は出たが、1ケースあたりの粗利（M）が薄すぎて固定費を十分に賄えていない。値決めこそ経営だ！";
+            } else if (res.monthlyProfit >= 80) {
+                feedback = "見事な采配だ！高い限界利益（MQ）を確保しつつ在庫回転も健全。この調子で自己資本を厚くしていこう。";
+            } else {
+                feedback = "堅実な月次運営だ。来月の市場需要と賞味期限が近づいている在庫の数をよく確認して次の一手を打とう。";
+            }
+            document.getElementById('res-feedback').textContent = feedback;
+
+            const modal = document.getElementById('turn-result-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // モーダルを閉じて次の月または最終決算へ
+        function closeTurnModal() {
+            const modal = document.getElementById('turn-result-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            // 倒産判定または12ヶ月終了判定
+            if (state.cash < 0) {
+                showFinalModal(true);
+                return;
+            }
+            if (state.month >= 12) {
+                showFinalModal(false);
+                return;
+            }
+
+            state.month += 1;
+            renderAll();
+        }
+
+        // 最終決算・ランク判定モーダル
+        function showFinalModal(isBankrupt) {
+            const finalEquity = state.initialEquity + state.cumProfit;
+            const titleEl = document.getElementById('final-title');
+            const headerEl = document.getElementById('final-header');
+            const reviewEl = document.getElementById('final-review');
+
+            if (isBankrupt) {
+                headerEl.className = "bg-red-900 text-white p-6 text-center";
+                titleEl.textContent = "経営破綻（資金ショート倒産）";
+                reviewEl.textContent = `${state.month}ヶ月目にして手許現金がマイナスとなり、支払不能に陥りました。どれだけ良い商品を扱っていても「勘定合って銭足らず」では会社は続きません。在庫の買いすぎを控え、キャッシュフローを意識して再挑戦してください！`;
+            } else {
+                headerEl.className = "bg-slate-900 text-white p-6 text-center";
+                let rank = "C";
+                let rankName = "発展途上経営者";
+                if (finalEquity >= 5800 && state.cash >= 1500) {
+                    rank = "S";
+                    rankName = "伝説の食品卸王";
+                    reviewEl.textContent = "素晴らしい経営手腕です！高い限界利益率の維持、完璧な在庫鮮度管理（FIFO）、そして盤石なキャッシュフローを両立し、自己資本を大きく伸ばしました。";
+                } else if (finalEquity >= 5300) {
+                    rank = "A";
+                    rankName = "一流経営者";
+                    reviewEl.textContent = "見事な黒字決算です。市場の季節変動を読み切り、安定した利益と現金を残しました。さらなる高みを目指すなら、早期の営業力投資でシェア拡大を狙ってみましょう。";
+                } else if (finalEquity >= 4750) {
+                    rank = "B";
+                    rankName = "堅実経営者";
+                    reviewEl.textContent = "1年間倒産せずに乗り切り、期首の自己資本を守り抜きました。次は「値決め（P）」と「仕入ボリュームディスカウント（V）」を工夫し、もう一段上の利益を目指しましょう。";
+                } else {
+                    rank = "C";
+                    rankName = "赤字決算・要改善";
+                    reviewEl.textContent = "1年間生き残りましたが、年間通算では自己資本を減らす結果となりました。固定費（F）を賄えるだけの限界利益（MQ）を毎月確保できるよう、価格設定と廃棄ロス削減を見直しましょう。";
+                }
+                titleEl.textContent = `経営ランク：${rank}（${rankName}）`;
+            }
+
+            document.getElementById('final-equity').textContent = `${finalEquity.toLocaleString()}万円`;
+            document.getElementById('final-profit').textContent = `${state.cumProfit >= 0 ? '+' : ''}${state.cumProfit.toLocaleString()}万円`;
+            document.getElementById('final-cash').textContent = `${state.cash.toLocaleString()}万円`;
+            document.getElementById('final-waste').textContent = `${state.cumWasteLoss.toLocaleString()}万円`;
+
+            const modal = document.getElementById('final-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ==========================================
+        // 画面全体の再描画（KPI・市場・在庫・MQ・BS・グラフ）
+        // ==========================================
+        function renderAll() {
+            const inv = getInventorySummary();
+            const currentEquity = state.initialEquity + state.cumProfit;
+            const totalAssets = state.cash + state.accountsReceivable + inv.totalVal;
+            const equityRatio = totalAssets > 0 ? Math.round((currentEquity / totalAssets) * 100) : 0;
+
+            // 上部KPIバー
+            document.getElementById('kpi-month').textContent = state.month;
+            document.getElementById('btn-month-label').textContent = state.month;
+            document.getElementById('kpi-cash').textContent = state.cash.toLocaleString();
+            document.getElementById('kpi-inventory-val').textContent = inv.totalVal.toLocaleString();
+            document.getElementById('kpi-inventory-qty').textContent = inv.totalQty.toLocaleString();
+
+            const kpiProfitEl = document.getElementById('kpi-profit');
+            kpiProfitEl.innerHTML = `${state.cumProfit >= 0 ? '+' : ''}${state.cumProfit.toLocaleString()}<span class="text-xs font-normal ml-0.5">万円</span>`;
+            kpiProfitEl.className = `font-extrabold text-base sm:text-lg number-tabular ${state.cumProfit >= 0 ? 'text-white' : 'text-red-400'}`;
+
+            document.getElementById('kpi-equity').textContent = currentEquity.toLocaleString();
+            document.getElementById('kpi-equity-ratio').textContent = equityRatio;
+
+            // 現金アラート
+            const cashAlert = document.getElementById('kpi-cash-alert');
+            const cashBox = document.getElementById('kpi-cash-box');
+            if (state.cash < 500) {
+                cashAlert.classList.remove('hidden');
+                cashBox.classList.add('border-red-500', 'bg-red-950/40');
+            } else {
+                cashAlert.classList.add('hidden');
+                cashBox.classList.remove('border-red-500', 'bg-red-950/40');
+            }
+
+            // 市場データ更新
+            const market = monthlyMarketConfig[state.month - 1];
+            document.getElementById('market-season-badge').textContent = market.label;
+            document.getElementById('market-demand').textContent = market.demand.toLocaleString();
+            document.getElementById('rival-a-price').textContent = market.rivalA.toFixed(2);
+            document.getElementById('rival-b-price').textContent = market.rivalB.toFixed(2);
+
+            // 師範の事前アドバイス更新
+            const mentorEl = document.getElementById('mentor-message');
+            if (inv.age2 > 0) {
+                mentorEl.textContent = `【緊急】今月末で賞味期限が切れる在庫が ${inv.age2.toLocaleString()}ケース あるぞ！何としても今月中にこれ以上の数量を売り切り、廃棄ロスを防げ！`;
+            } else if (state.cash < 600) {
+                mentorEl.textContent = `手許現金が ${state.cash.toLocaleString()}万円 まで減っている。新規仕入を抑えて現金を回収するか、短期借入で資金ショートを防ぐ判断が必要だ。`;
+            } else if (market.demand >= 4100) {
+                mentorEl.textContent = `${market.label}は書き入れ時だ！在庫が十分にあるなら強気の販売数量と適正価格で一気に限界利益（MQ）を稼ぎ出そう。`;
+            } else {
+                mentorEl.textContent = `現在の固定費は月 ${state.baseFixedCost}万円。粗利率20%なら月商 ${Math.round(state.baseFixedCost / 0.2).toLocaleString()}万円が損益分岐点だ。常にMQ＞Fを意識せよ。`;
+            }
+
+            // 在庫鮮度バー更新
+            document.getElementById('inv-age-2').textContent = inv.age2.toLocaleString();
+            document.getElementById('inv-age-1').textContent = inv.age1.toLocaleString();
+            document.getElementById('inv-age-0').textContent = inv.age0.toLocaleString();
+
+            const totalForBar = Math.max(1, inv.totalQty);
+            document.getElementById('bar-age-2').style.width = `${(inv.age2 / totalForBar) * 100}%`;
+            document.getElementById('bar-age-1').style.width = `${(inv.age1 / totalForBar) * 100}%`;
+            document.getElementById('bar-age-0').style.width = `${(inv.age0 / totalForBar) * 100}%`;
+
+            // ステータス・借入返済オプション更新
+            document.getElementById('stat-sales-power').textContent = state.salesPower;
+            document.getElementById('stat-max-stock').textContent = state.maxStockCapacity.toLocaleString();
+
+            const finSelect = document.getElementById('input-finance');
+            finSelect.options[0].text = `借入・返済なし（現在借入: ${state.debt.toLocaleString()}万円）`;
+            const repayOpt = document.getElementById('opt-repay-500');
+            if (state.debt >= 500) {
+                repayOpt.disabled = false;
+                repayOpt.text = `借入返済 -500万円（残高 ${state.debt.toLocaleString()}万）`;
+            } else {
+                repayOpt.disabled = true;
+                repayOpt.text = `借入返済 -500万円（借入なし）`;
+            }
+
+            // MQ会計ボックス更新
+            document.getElementById('mq-pq').textContent = state.cumPQ.toLocaleString();
+            document.getElementById('mq-q').textContent = state.cumSoldQty.toLocaleString();
+            document.getElementById('mq-vq').textContent = state.cumVQ.toLocaleString();
+            document.getElementById('mq-mq').textContent = state.cumMQ.toLocaleString();
+            document.getElementById('mq-f').textContent = state.cumF.toLocaleString();
+            document.getElementById('mq-g').textContent = state.cumProfit.toLocaleString();
+
+            const mRatio = state.cumPQ > 0 ? ((state.cumMQ / state.cumPQ) * 100).toFixed(1) : "0.0";
+            const fRatio = state.cumMQ > 0 ? `${Math.round((state.cumF / state.cumMQ) * 100)}%` : "-";
+            document.getElementById('mq-m-ratio').textContent = `${mRatio}%`;
+            document.getElementById('mq-f-ratio').textContent = fRatio;
+            document.getElementById('mq-waste-loss').textContent = `${state.cumWasteLoss.toLocaleString()}万円`;
+
+            // B/S（貸借対照表）更新
+            document.getElementById('bs-cash').textContent = state.cash.toLocaleString();
+            document.getElementById('bs-ar').textContent = state.accountsReceivable.toLocaleString();
+            document.getElementById('bs-inv').textContent = inv.totalVal.toLocaleString();
+            document.getElementById('bs-total-assets').textContent = totalAssets.toLocaleString();
+
+            document.getElementById('bs-debt').textContent = state.debt.toLocaleString();
+            document.getElementById('bs-retained').textContent = `${state.cumProfit >= 0 ? '+' : ''}${state.cumProfit.toLocaleString()}`;
+            document.getElementById('bs-total-liab-eq').textContent = (state.debt + currentEquity).toLocaleString();
+
+            // 月次履歴リスト更新
+            const logList = document.getElementById('history-log-list');
+            if (state.logs.length > 0) {
+                logList.innerHTML = state.logs.map(l => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex justify-between items-center">
+                        <div>
+                            <span class="font-bold text-slate-900">${l.month}ヶ月目</span>
+                            <span class="text-slate-500 ml-2">販売 ${l.soldQty.toLocaleString()}c (@${l.price.toFixed(2)}万)</span>
+                            ${l.wasteLoss > 0 ? `<span class="text-red-600 font-bold ml-1">[廃棄-${l.wasteLoss}万]</span>` : ''}
+                        </div>
+                        <div class="text-right number-tabular">
+                            <span class="font-bold ${l.profit >= 0 ? 'text-emerald-700' : 'text-red-600'}">利益 ${l.profit >= 0 ? '+' : ''}${l.profit}万</span>
+                            <span class="text-slate-400 block text-[10px]">現金残: ${l.endCash.toLocaleString()}万</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            updateChart();
+            updatePreview();
+        }
+
+        // Chart.js 初期化＆更新
+        function updateChart() {
+            const ctx = document.getElementById('financeChart').getContext('2d');
+            if (financeChart) {
+                financeChart.data.labels = state.history.labels;
+                financeChart.data.datasets[0].data = state.history.cash;
+                financeChart.data.datasets[1].data = state.history.profit;
+                financeChart.update();
+                return;
+            }
+
+            financeChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: state.history.labels,
+                    datasets: [
+                        {
+                            label: '手許現金（万円）',
+                            data: state.history.cash,
+                            borderColor: '#059669',
+                            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                            borderWidth: 2.5,
+                            tension: 0.25,
+                            fill: true
+                        },
+                        {
+                            label: '累計経常利益 G（万円）',
+                            data: state.history.profit,
+                            borderColor: '#1e3a8a',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2.5,
+                            borderDash: [4, 4],
+                            tension: 0.25
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 11 } }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: '#e2e8f0' },
+                            ticks: { font: { size: 10 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // タブ切り替え
+        function switchTab(tabName) {
+            ['chart', 'bs', 'log'].forEach(t => {
+                document.getElementById(`tab-content-${t}`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).classList.remove('tab-active');
+                document.getElementById(`tab-btn-${t}`).classList.add('text-slate-500');
+            });
+            document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tabName}`).classList.add('tab-active');
+            document.getElementById(`tab-btn-${tabName}`).classList.remove('text-slate-500');
+        }
+
+        // カスタムトースト通知（alert不使用）
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = "fixed bottom-5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl shadow-xl z-50 transition-opacity";
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openHelpModal() {
+            const m = document.getElementById('help-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeHelpModal() {
+            const m = document.getElementById('help-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function resetGameConfirm() {
+            resetGame();
+            showToast("第1ヶ月目の初期状態にリセットしました。");
+        }
+
+        function resetGame() {
+            document.getElementById('final-modal').classList.add('hidden');
+            document.getElementById('final-modal').classList.remove('flex');
+            initGameState();
+            setPurchase(1000);
+            document.getElementById('input-sell-price').value = "1.00";
+            document.getElementById('input-sell-qty').value = "1300";
+            document.getElementById('history-log-list').innerHTML = `<p class="text-slate-400 text-center py-6">まだ営業履歴がありません。左のパネルから1ヶ月目の意思決定を実行してください。</p>`;
+            renderAll();
+        }
+
+        // 起動時初期化
+        window.onload = function() {
+            initGameState();
+            setPurchase(1000);
+            renderAll();
+        };
+    </script>
+</body>
+</html>
